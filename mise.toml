@@ -2,7 +2,7 @@
 lockfile = true
 
 [tools]
-hk = "2.14.0"
+hk = "2.15.0"
 jactionlint = "v2.7.0"
 "pypi:pytest" = "9.2.0"
 # needed by pypi, to install from the lockfile
