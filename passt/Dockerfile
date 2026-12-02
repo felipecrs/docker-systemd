@@ -15,7 +15,7 @@ ARG PASST_REVISION
 # the trailing .git is what makes it a git repository for buildkit
 ADD https://passt.top/passt/.git?ref=${PASST_REVISION}&fetch-by-commit=true&mtime=commit /
 
-FROM ubuntu:resolute@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS build
+FROM ubuntu:resolute@sha256:2431ef40ba297198424288808116592542a461063c4abe97e2bbe048582b8d49 AS build
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     <<-'EOF'
