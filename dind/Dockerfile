@@ -24,6 +24,8 @@ RUN <<-'EOF'
 	ln -s /dev/null containerd.service
 	ln -s /dev/null docker.socket
 EOF
+# TODO: let systemd create the mount namespace, instead of unshare, once the
+# static binary can mount with options: https://github.com/systemd/systemd/issues/45582
 COPY --link <<-'EOF' /etc/systemd/system/docker.service
 	[Unit]
 	Description=Docker Application Container Engine
