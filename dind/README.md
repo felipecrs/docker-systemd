@@ -52,14 +52,14 @@ Everything [needed to run systemd](../README.md#to-run-it), and also:
 
 The [dind script](https://github.com/moby/moby/blob/master/hack/dind) from moby is not used because it does not help to drop any of these, and systemd already does the part about cgroups.
 
-Docker has [an open request](https://github.com/docker-library/docker/issues/306) for official dind images based on other distros, and an option in between these and `--privileged` was [proposed and closed](https://github.com/moby/moby/pull/39702).
+Docker has [no plans](https://github.com/docker-library/docker/issues/306) for official dind images based on other distros, and an option in between these and `--privileged` was [proposed and closed](https://github.com/moby/moby/pull/39702).
 
 ### In the image
 
 - `VOLUME`: Docker stores images with overlayfs, which cannot write on top of another one, such as the one of the container.
   - On Debian and Ubuntu, containerd is a separate service by default, and stores images in `/var/lib/containerd`. It is disabled, so that Docker runs containerd by itself, with everything in a single volume and in the same namespaces.
 - `docker.service`: [`PrivateUsers=full`](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#PrivateUsers=) creates the user namespace, in which Docker has all capabilities, but only over the namespaces created from it. `identity` would be enough, but it denies `setgroups`, which many images use to drop privileges.
-  - systemd can also create the other namespaces, with `PrivateNetwork=` and `DelegateNamespaces=`, but fails to set up the mount one without `SYS_ADMIN`, so `unshare` does it.
+  - systemd can also create the other namespaces, with `PrivateNetwork=` and `DelegateNamespaces=`, but fails to set up the mount one, as [the static binary cannot mount](../README.md#to-run-it), so `unshare` does it.
   - Rootless Docker is not used because it needs [a systemd user session to limit the resources of containers](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources). That needs D-Bus and the systemd package of the distro, which would replace the binary of this image, and does not exist on Alpine.
 - `pasta`: connects the network of Docker, and forwards its ports. Built [from source](../passt/Dockerfile), as the packages of older distros are either too old or missing.
 - `ca-certificates`: to pull images.

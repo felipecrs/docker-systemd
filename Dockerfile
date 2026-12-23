@@ -5,9 +5,8 @@
 # https://github.com/moby/buildkit/pull/7386
 # https://github.com/moby/buildkit/pull/7463
 
-# TODO: switch to a v263 tag once this is released:
-# https://github.com/systemd/systemd/issues/44312
-ARG SYSTEMD_REVISION=2c70496761ed34fac36e7afa0adc0e63f9ff9409
+# v263
+ARG SYSTEMD_REVISION=43cffb16c8aa4da3a4511c8636e3ec925fab15c3
 # use the commit time of the source, so that the build is reproducible
 ARG SOURCE_DATE_EPOCH=source
 
