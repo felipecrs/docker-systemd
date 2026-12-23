@@ -45,9 +45,10 @@ Everything [needed to run systemd](../README.md#to-run-it), and also:
 - `--security-opt apparmor=rootlesskit`: the [default profile](https://github.com/moby/profiles/blob/main/apparmor/template.go) blocks `mount`. It has no effect if the host does not use AppArmor.
   - `unconfined` is not enough on Ubuntu, which [restricts user namespaces](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) unless a profile allows them. This one, which comes with Ubuntu, does nothing besides that.
   - If the host uses AppArmor but does not have this profile, use `apparmor=unconfined` instead.
-- `--security-opt systempaths=unconfined`: Docker disables IPv6 in the containers that do not use it through `/proc/sys`, which is otherwise read-only.
-  - Docker 26.1 had [a variable to skip it](https://github.com/moby/moby/pull/47769), but it was [removed in Docker 27](https://github.com/moby/moby/pull/47963).
-  - Enabling IPv6 in all networks instead, as suggested there, does not work either, as the daemon does not start.
+- `--security-opt systempaths=unconfined`: Docker hides parts of `/proc`, and then the kernel does not allow a user namespace to mount another one, so no container starts.
+  - Docker also disables IPv6 in the containers that do not use it through `/proc/sys`, which is otherwise read-only.
+    - Docker 26.1 had [a variable to skip it](https://github.com/moby/moby/pull/47769), but it was [removed in Docker 27](https://github.com/moby/moby/pull/47963).
+    - Enabling IPv6 in all networks instead, as suggested there, does not work either, as the daemon does not start.
 - `--stop-timeout 30`: Docker waits 10 seconds for a container to stop before killing it, so the one inside needs more time than that to do the same with its own containers.
 
 The [dind script](https://github.com/moby/moby/blob/master/hack/dind) from moby is not used because it does not help to drop any of these, and systemd already does the part about cgroups.
@@ -59,7 +60,7 @@ Docker has [no plans](https://github.com/docker-library/docker/issues/306) for o
 - `VOLUME`: Docker stores images with overlayfs, which cannot write on top of another one, such as the one of the container.
   - On Debian and Ubuntu, containerd is a separate service by default, and stores images in `/var/lib/containerd`. It is disabled, so that Docker runs containerd by itself, with everything in a single volume and in the same namespaces.
 - `docker.service`: [`PrivateUsers=full`](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#PrivateUsers=) creates the user namespace, in which Docker has all capabilities, but only over the namespaces created from it. `identity` would be enough, but it denies `setgroups`, which many images use to drop privileges.
-  - systemd can also create the other namespaces, with `PrivateNetwork=` and `DelegateNamespaces=`, but fails to set up the mount one, as [the static binary cannot mount](../README.md#to-run-it), so `unshare` does it.
+  - systemd can also create the other namespaces, with `PrivateNetwork=` and `DelegateNamespaces=`, but fails to set up the mount one, as [the static binary cannot mount with options](../README.md#to-run-it), so `unshare` does it.
   - Rootless Docker is not used because it needs [a systemd user session to limit the resources of containers](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources). That needs D-Bus and the systemd package of the distro, which would replace the binary of this image, and does not exist on Alpine.
 - `pasta`: connects the network of Docker, and forwards its ports. Built [from source](../passt/Dockerfile), as the packages of older distros are either too old or missing.
 - `ca-certificates`: to pull images.
