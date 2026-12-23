@@ -12,7 +12,7 @@ Tags follow the ones of the [Docker Official Images](https://hub.docker.com/_/do
 
 - `latest`, `trixie`, `bookworm`: Debian with systemd as PID 1
 - `resolute`, `noble`, `jammy`: Ubuntu with systemd as PID 1
-- `alpine`, `alpine3.24`, `alpine3.23`, `alpine3.22`: Alpine with systemd as PID 1
+- `alpine`, `alpine3.25`, `alpine3.24`, `alpine3.23`, `alpine3.22`: Alpine with systemd as PID 1
 - `bin`: only the static binary
 
 `ghcr.io/felipecrs/passt`:

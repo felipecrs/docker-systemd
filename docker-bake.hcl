@@ -29,7 +29,8 @@ variable "VARIANTS" {
     { distro = "ubuntu", tags = ["resolute"] },
     { distro = "ubuntu", tags = ["noble"] },
     { distro = "ubuntu", tags = ["jammy"] },
-    { distro = "alpine", tags = ["alpine3.24", "alpine"] },
+    { distro = "alpine", tags = ["alpine3.25", "alpine"] },
+    { distro = "alpine", tags = ["alpine3.24"] },
     { distro = "alpine", tags = ["alpine3.23"] },
     { distro = "alpine", tags = ["alpine3.22"] },
   ]
