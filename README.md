@@ -61,9 +61,9 @@ If your image also installs the systemd package from the distro, copy the binary
 
 No capabilities are needed, and it even boots with `--cap-drop ALL`. However, some sandboxing options of services do not work, mostly because of the mounting:
 
-- `TemporaryFileSystem=`, `DynamicUser=`, `PrivatePIDs=`, and `RootDirectory=` fail.
-- `PrivateTmp=`, `ProtectSystem=`, `ProtectKernelTunables=`, and `BindPaths=` are skipped, but fail if `SYS_ADMIN` is added.
-- `PrivateUsers=` needs `SYS_ADMIN`.
+- `TemporaryFileSystem=`, `DynamicUser=`, `PrivatePIDs=`, `RootDirectory=`, and `BindPaths=` or `BindReadOnlyPaths=` to another path fail.
+- `PrivateTmp=`, `ProtectSystem=`, and `ProtectKernelTunables=` are skipped, but fail if `SYS_ADMIN` is added.
+- `PrivateUsers=` needs a container that can create user namespaces, such as one with `SYS_ADMIN`.
 
 ### In the image
 
