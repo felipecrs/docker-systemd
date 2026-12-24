@@ -85,16 +85,16 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 
 ## Licenses
 
-The [MIT license](LICENSE) covers this repository, not the binaries in the images. Those are built from unmodified sources, and keep their own licenses:
+The [MIT license](LICENSE) covers this repository, not the binaries in the images, which keep their own licenses. The images have the license texts in `/usr/share/licenses/`.
+
+systemd and passt are built here from unmodified sources, and their `NOTICE` files link to the exact ones:
 
 - systemd ([source](https://github.com/systemd/systemd)): [LGPL-2.1-or-later](https://github.com/systemd/systemd/blob/main/LICENSES/README.md)
 - passt ([source](https://passt.top/passt/)): [GPL-2.0-or-later, with parts under BSD-3-Clause](https://passt.top/passt/tree/LICENSES)
 
 Both have glibc, from Ubuntu, linked into them, which is under LGPL-2.1-or-later.
 
-Each image has the license texts in `/usr/share/licenses/`, along with a `NOTICE` that links to the exact sources it was built from.
-
-`systemd-dind` also has there the licenses of Docker, Buildx, Compose, containerd, runc, and tini, as the [`docker`](https://hub.docker.com/_/docker) image has none of them, and the [packages of Docker](https://download.docker.com/linux/) only the one of containerd.
+`systemd-dind` also has Docker, Buildx, Compose, containerd, runc, and tini, which come built, from the [`docker`](https://hub.docker.com/_/docker) image or the [packages of Docker](https://download.docker.com/linux/). It has the license files of these projects, but not of what is compiled into their binaries, such as Go modules, libseccomp, and glibc.
 
 ## Development
 

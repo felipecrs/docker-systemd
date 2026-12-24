@@ -20,6 +20,38 @@ DIND_OPTIONS = [
     "--stop-timeout=30",
 ]
 
+# in /usr/share/licenses
+SYSTEMD_LICENSES = [
+    "systemd/BSD-2-Clause.txt",
+    "systemd/LICENSE.LGPL2.1",
+    "systemd/MIT.txt",
+    "systemd/NOTICE",
+    "systemd/batman_adv.h",
+    "systemd/glibc.copyright",
+    "systemd/nl80211.h",
+    "systemd/sparse-endian.h",
+]
+DIND_LICENSES = [
+    "passt/BSD-3-Clause.txt",
+    "passt/GPL-2.0-or-later.txt",
+    "passt/LGPL-2.1",
+    "passt/NOTICE",
+    "passt/glibc.copyright",
+    "passt/virtio.c",
+    "buildx/LICENSE",
+    "compose/LICENSE",
+    "compose/NOTICE",
+    "containerd/LICENSE",
+    "containerd/NOTICE",
+    "docker-cli/LICENSE",
+    "docker-cli/NOTICE",
+    "moby/LICENSE",
+    "moby/NOTICE",
+    "runc/LICENSE",
+    "runc/NOTICE",
+    "tini/LICENSE",
+]
+
 
 def docker(*args, **kwargs):
     kwargs = {"text": True, "timeout": 120} | kwargs
@@ -84,6 +116,16 @@ def receive(address, port):
 
 def exit_code(container):
     return int(docker("wait", container))
+
+
+@pytest.mark.parametrize(
+    "image,licenses",
+    [(image, SYSTEMD_LICENSES) for image in images("image")]
+    + [(image, SYSTEMD_LICENSES + DIND_LICENSES) for image in images("dind")],
+)
+def test_has_licenses(image, licenses):
+    paths = [f"/usr/share/licenses/{license}" for license in licenses]
+    docker("run", "--rm", "--entrypoint=ls", image, *paths)
 
 
 @pytest.mark.parametrize("image", images("image"))

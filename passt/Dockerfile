@@ -43,12 +43,13 @@ RUN --network=none <<-'EOF'
 	cp /src/LICENSES/GPL-2.0-or-later.txt /src/LICENSES/BSD-3-Clause.txt .
 	cp /usr/share/common-licenses/LGPL-2.1 .
 	cp /usr/share/doc/libc6/copyright glibc.copyright
-	# BSD-3-Clause.txt has the notice of checksum.c, but not the one of this
-	sed '/^#/,$d' /src/virtio.c >virtio.c.notice
+	# BSD-3-Clause.txt has the notice of checksum.c, but not the one in this
+	cp /src/virtio.c .
 	cat >NOTICE <<-EOT
 		passt, copyright Red Hat and others, is under GPL-2.0-or-later
 		(GPL-2.0-or-later.txt), and comes without any warranty. Parts of it are
-		under BSD-3-Clause (BSD-3-Clause.txt, virtio.c.notice).
+		under GPL version 2 only, and under BSD-3-Clause (BSD-3-Clause.txt,
+		virtio.c).
 		Source: https://passt.top/passt/tree/?id=$PASST_REVISION
 
 		glibc is linked into it, and is under LGPL-2.1-or-later (glibc.copyright,
