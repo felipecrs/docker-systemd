@@ -83,7 +83,7 @@ spec:
         name: dockerd
 ```
 
-The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. Creating another one inside, as with Docker, does not work: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.
+The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. It cannot create another one inside, as it does outside of Kubernetes: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.
 
 - `--mtu` and [`--default-network-opt`](https://docs.docker.com/reference/cli/dockerd/#default-network-options): give the networks of Docker the MTU of the pod. Pod networks often have a smaller one than the 1500 that Docker defaults to, and then connections from containers can hang.
 - `hostUsers: false`: required here, as it is what keeps the capabilities away from the node.
