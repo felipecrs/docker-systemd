@@ -91,6 +91,47 @@ FROM debian AS ubuntu
 # docker has no repository for alpine, so use the official image
 FROM docker:${DOCKER_VERSION}-dind AS docker
 
+# that image has no license files, so get the ones of the projects whose
+# binaries are copied from it, at the versions of those binaries
+FROM docker AS docker-licenses
+RUN <<-'EOF'
+	set -eux
+	mkdir /licenses
+	cd /licenses
+	get() {
+		mkdir "$1"
+		for file in $3; do
+			wget -qO "$1/$file" "https://raw.githubusercontent.com/$2/$file"
+		done
+	}
+	get moby "moby/moby/docker-v$DOCKER_VERSION" 'LICENSE NOTICE'
+	get docker-cli "docker/cli/v$DOCKER_VERSION" 'LICENSE NOTICE'
+	get buildx "docker/buildx/v$DOCKER_BUILDX_VERSION" LICENSE
+	get compose "docker/compose/v$DOCKER_COMPOSE_VERSION" 'LICENSE NOTICE'
+	# only the binaries know the versions of these
+	version="$(containerd-shim-runc-v2 -v | awk '/Version:/ { print $2 }')"
+	get containerd "containerd/containerd/$version" 'LICENSE NOTICE'
+	version="$(runc --version | awk 'NR == 1 { print $3 }')"
+	get runc "opencontainers/runc/v$version" 'LICENSE NOTICE'
+	version="$(docker-init --version | awk '{ print $3 }')"
+	get tini "krallin/tini/v$version" LICENSE
+	# fails when a new version changes one of them, so that someone reads it
+	sha256sum -c <<-EOT
+		7c87873291f289713ac5df48b1f2010eb6963752bbd6b530416ab99fc37914a8  moby/LICENSE
+		a249c4197359eee43031d16cecb172326f92ee7b6701af99dfe5c3e5b3d5eca9  moby/NOTICE
+		2d81ea060825006fc8f3fe28aa5dc0ffeb80faf325b612c955229157b8c10dc0  docker-cli/LICENSE
+		a8c869fbda819afb8d80e0ac19bac52e766bc6c19cb38cf94f52d64c4be2aab6  docker-cli/NOTICE
+		cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  buildx/LICENSE
+		58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd  compose/LICENSE
+		b7dca0a6b01fa7365e4892877a6321179ee343d72ee87a96cfc222141b99a1e6  compose/NOTICE
+		4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4  containerd/LICENSE
+		03f0b4bcaecfdb491ef5a7d320e2c2adf886c732d34e3fff87d52dbaec64d8c3  containerd/NOTICE
+		552a739c3b25792263f731542238b92f6f8d07e9a488eae27e6c4690038a8243  runc/LICENSE
+		e94a9789f41c5c3d6f74212571e6f44367de88269f1ce9c32f26c1b67eec6e7f  runc/NOTICE
+		e5f46bca81266bdd511cf08018d66866870531794569c04f9b45f50dd23c28b0  tini/LICENSE
+	EOT
+EOF
+
 FROM dind AS alpine
 RUN <<-'EOF'
 	set -eux
@@ -114,3 +155,4 @@ COPY --link --from=docker \
     /usr/local/libexec/docker/cli-plugins/docker-buildx \
     /usr/local/libexec/docker/cli-plugins/docker-compose \
     /usr/local/libexec/docker/cli-plugins/
+COPY --link --from=docker-licenses /licenses/ /usr/share/licenses/
