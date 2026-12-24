@@ -1,5 +1,6 @@
 import json
 import lzma
+import os
 import socket
 import subprocess
 import tarfile
@@ -115,6 +116,27 @@ ExecStart=/bin/sh -c "exit {code}"
         command=["--unit=test.service"],
     )
     assert exit_code(container) == code
+
+
+@pytest.mark.skipif("SYSTEMD_REVISION" in os.environ, reason="builds another release")
+@pytest.mark.parametrize("image", images("image"))
+def test_has_version_tag(image):
+    # such as "systemd 263 (263.1)", with the point release in the parentheses
+    entrypoint = "--entrypoint=/usr/lib/systemd/systemd"
+    # with --init, as it boots instead of printing when it is PID 1
+    output = docker("run", "--rm", "--init", entrypoint, image, "--version")
+    version = output.split("(")[1].split(")")[0]
+
+    # as the tag of the major release exists even when the point release is wrong
+    listing = ["buildx", "bake", "--list=type=variables,format=json"]
+    listing = json.loads(docker(*listing, stderr=subprocess.DEVNULL))
+    values = {variable["name"]: variable.get("value") for variable in listing}
+    assert values["SYSTEMD_VERSION"] == f"v{version}"
+
+    repository, tag = image.split(":")
+    # the major one too, which differs from the version in point releases
+    for prefix in (version, version.split(".")[0]):
+        docker("image", "inspect", f"{repository}:{prefix}-{tag}")
 
 
 @pytest.mark.parametrize("image", images("dind"))
