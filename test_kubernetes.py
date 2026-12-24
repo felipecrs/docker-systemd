@@ -76,7 +76,8 @@ def stop(pod):
         kubectl("wait", f"--for=jsonpath={code}", pod, "--timeout=120s")
         return int(kubectl("get", pod, f"--output=jsonpath={code}"))
     finally:
-        print(kubectl("logs", pod))
+        # they may be gone already, and the finalizer has to be removed anyway
+        subprocess.run(["kubectl", "logs", pod], check=False)
         patch("null")
 
 
@@ -94,13 +95,14 @@ def test_dind(apply, tag):
     def nested(*args):
         return kubectl("exec", pod, "--", "docker", *args)
 
-    # runs, with network and limits
-    command = "wget -q -O /dev/null https://www.docker.com && cat"
+    # runs with limits and network, also in networks such as the ones of Compose
+    nested("network", "create", "custom")
+    command = "wget -q -T 30 -O /dev/null https://www.docker.com && cat"
     command += " /sys/fs/cgroup/memory.max"
-    limit = nested(
-        "run", "--quiet", "--rm", "--memory=64m", "alpine", "sh", "-c", command
-    )
-    assert int(limit) == 64 * 1024 * 1024
+    for network in ("bridge", "custom"):
+        options = ["--quiet", "--rm", "--memory=64m", f"--network={network}"]
+        limit = nested("run", *options, "alpine", "sh", "-c", command)
+        assert int(limit) == 64 * 1024 * 1024
 
     # publishes ports on the IP of the pod
     command = ["nc", "-lk", "-p", "80", "-e", "echo", "hello"]

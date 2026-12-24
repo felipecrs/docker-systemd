@@ -43,7 +43,7 @@ data:
     [Service]
     PrivateUsers=no
     ExecStart=
-    ExecStart=dockerd
+    ExecStart=/bin/sh -c 'mtu=$$(cat /sys/class/net/eth0/mtu) && exec dockerd --mtu=$$mtu --default-network-opt=bridge=com.docker.network.driver.mtu=$$mtu'
 ---
 apiVersion: v1
 kind: Pod
@@ -85,6 +85,7 @@ spec:
 
 The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. Creating another one inside, as with Docker, does not work: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.
 
+- `--mtu` and [`--default-network-opt`](https://docs.docker.com/reference/cli/dockerd/#default-network-options): give the networks of Docker the MTU of the pod. Pod networks often have a smaller one than the 1500 that Docker defaults to, and then connections from containers can hang.
 - `hostUsers: false`: required here, as it is what keeps the capabilities away from the node.
 - `capabilities`: all of them, only within the user namespace of the pod, the same as Docker gets with [`PrivateUsers=full`](#in-the-image). The defaults differ between runtimes, and CRI-O leaves out [ones that containers need](https://github.com/cri-o/cri-o/blob/release-1.38/docs/crio.conf.5.md).
 - `procMount: Unmasked`: the equivalent of [`systempaths=unconfined`](#to-run-it).

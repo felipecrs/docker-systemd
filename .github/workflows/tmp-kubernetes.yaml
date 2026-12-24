@@ -33,20 +33,7 @@ jobs:
       - name: Set up Kubernetes
         run: .github/setup-kubernetes.sh
 
-      - name: Diagnose nested networking
+      - name: Test on Kubernetes
         env:
           KUBECONFIG: /etc/rancher/k3s/k3s.yaml
-        run: |
-          sed -n '/^## Kubernetes/,$p' dind/README.md | sed -n '/^```yaml/,/^```$/p' | sed '1d;$d' |
-            sed '/^```/,$d' | kubectl apply -f -
-          kubectl wait --for=condition=Ready pod/dind --timeout=200s
-          sleep 15
-          x() { echo "\$ $*"; timeout 120 kubectl exec dind -- "$@" 2>&1 | tail -3; echo "exit ${PIPESTATUS[0]}"; }
-          get='timeout 25 wget -q -O /dev/null https://www.docker.com'
-          x cat /sys/class/net/eth0/mtu
-          x docker pull -q alpine
-          x docker run --rm alpine cat /sys/class/net/eth0/mtu
-          x docker run --rm alpine sh -c "$get"
-          x docker run --rm --network=host alpine sh -c "$get"
-          x docker network create --opt com.docker.network.driver.mtu=1450 small
-          x docker run --rm --network=small alpine sh -c "$get"
+        run: mise run test-kubernetes --verbose
