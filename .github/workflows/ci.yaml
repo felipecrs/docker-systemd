@@ -65,6 +65,7 @@ jobs:
     outputs:
       variants: ${{ steps.variants.outputs.variants }}
       bin-tags: ${{ steps.variants.outputs.bin-tags }}
+      source-tag: ${{ steps.variants.outputs.source-tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,10 +100,16 @@ jobs:
 
       - name: List variants
         id: variants
+        env:
+          # where the sources of this publication go, which no other one reuses;
+          # the binaries name it, so it has to be known before they are built
+          SOURCE_TAG: source-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
+          echo "source-tag=$SOURCE_TAG" >> "$GITHUB_OUTPUT"
           variants="$(docker buildx bake --print images | jq -c '[
-            # passt is only there because dind depends on it
-            .target | del(.passt) | to_entries[] | {
+            # bin and passt are published on their own, and the ones without
+            # tags are only there as dependencies
+            .target | del(.bin, .passt) | to_entries[] | select(.value.tags) | {
               target: .key,
               image: (.value.tags[0] | sub(":.*"; "")),
               distribute: (.value.dockerfile != "Dockerfile"),
@@ -140,7 +147,9 @@ jobs:
       packages: write
     with:
       target: bin
-      vars: PLATFORMS=linux/amd64,linux/arm64
+      vars: |
+        PLATFORMS=linux/amd64,linux/arm64
+        SOURCE_TAG=${{ needs.test.outputs.source-tag }}
       output: image
       push: true
       cache: true
@@ -163,7 +172,9 @@ jobs:
       packages: write
     with:
       target: passt
-      vars: PLATFORMS=linux/amd64,linux/arm64
+      vars: |
+        PLATFORMS=linux/amd64,linux/arm64
+        SOURCE_TAG=${{ needs.test.outputs.source-tag }}
       output: image
       push: true
       cache: true

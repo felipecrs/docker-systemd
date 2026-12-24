@@ -56,6 +56,8 @@ EOF
 # ones of glibc, which is linked into it; code under other licenses that gets
 # compiled in has to be added here
 ARG SYSTEMD_REVISION
+# the image with the sources, which ci names when it publishes
+ARG SOURCE_IMAGE=""
 RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
 	set -eux
 	mkdir /licenses
@@ -81,6 +83,13 @@ RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
 		To rebuild it, such as with a modified glibc, see
 		https://github.com/felipecrs/docker-systemd
 	EOT
+	if [ -n "$SOURCE_IMAGE" ]; then
+		cat >>NOTICE <<-EOT
+
+			The source of both, with the files that build this, is also in the image
+			$SOURCE_IMAGE, for the same platform.
+		EOT
+	fi
 EOF
 
 # just the static binary and its licenses, to be copied into other images
