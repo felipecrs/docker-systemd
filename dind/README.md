@@ -91,7 +91,7 @@ The pod is already a user namespace, so Docker runs directly in it, which the `C
 - `procMount: Unmasked`: the equivalent of [`systempaths=unconfined`](#to-run-it).
 - `appArmorProfile`: the default profile blocks `mount`.
 - `seccompProfile`: only needed with containerd, if the kubelet [defaults to `RuntimeDefault`](https://kubernetes.io/docs/tutorials/security/seccomp/#enable-the-use-of-runtimedefault-as-the-default-seccomp-profile-for-all-workloads), as its profile [blocks `keyctl`](#to-run-it). The one of CRI-O does not get in the way.
-- `emptyDir` on `/var/lib/docker`: the equivalent of the [`VOLUME`](#in-the-image). containerd creates one for it, but CRI-O only creates a directory, which the user namespace of the pod does not own, so Docker does not start: `chmod /var/lib/docker: operation not permitted`.
+- `emptyDir` on `/var/lib/docker`: the equivalent of the [`VOLUME`](#in-the-image). Without it, CRI-O only creates a directory there, which the user namespace of the pod does not own, so Docker does not start: `chmod /var/lib/docker: operation not permitted`.
 
 The pod violates the [Baseline Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline), because of `capabilities`, `appArmorProfile`, and `seccompProfile`, so its namespace has to allow that. Its root is not root on the node, and cannot change settings of the host in `/proc/sys`. However, without seccomp and AppArmor, much more of the kernel is reachable from it, so do not run anything you do not trust in it.
 
