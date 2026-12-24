@@ -13,7 +13,9 @@ ARG SOURCE_DATE_EPOCH=source
 FROM scratch AS source
 ARG PASST_REVISION
 # the trailing .git is what makes it a git repository for buildkit
-ADD https://passt.top/passt/.git?ref=${PASST_REVISION}&fetch-by-commit=true&mtime=commit /
+# TODO: add &fetch-by-commit=true, as for systemd in ../Dockerfile
+# https://github.com/actions/runner-images/issues/15330
+ADD https://passt.top/passt/.git?ref=${PASST_REVISION}&mtime=commit /
 
 FROM ubuntu:resolute@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS build
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
