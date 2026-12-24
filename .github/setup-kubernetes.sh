@@ -47,3 +47,5 @@ timeout 180 sh -c '
 	done
 '
 kubectl wait --for=condition=Ready node --all --timeout=180s
+# pods are rejected until it exists
+kubectl wait --for=create serviceaccount/default --timeout=180s
