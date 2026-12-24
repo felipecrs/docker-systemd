@@ -50,6 +50,23 @@
       "packageNameTemplate": "https://passt.top/passt",
       "datasourceTemplate": "git-tags",
       "versioningTemplate": "regex:^(?<major>\\d{4})_(?<minor>\\d{2})_(?<patch>\\d{2})\\.[0-9a-f]+$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the commit of the annotated branches in scripts",
+      "managerFilePatterns": [".github/*.sh"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\w+=(?<currentDigest>[0-9a-f]{40})"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Update k3s",
+      "managerFilePatterns": [".github/*.sh"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>k3s-io/k3s)\\nK3S_VERSION=(?<currentValue>\\S+)"
+      ],
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<prerelease>rc\\d+))?\\+k3s(?<build>\\d+)$"
     }
   ],
   "packageRules": [

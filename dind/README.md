@@ -29,6 +29,71 @@ Because of that, Docker also has its own network:
 - Ports that are published are reachable from the container, and from outside of it, a moment after they are opened.
 - The IP addresses of the containers inside are not reachable from the container, only from each other.
 
+## Kubernetes
+
+Everything [needed to run systemd](../README.md#kubernetes), and also:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dockerd
+data:
+  pod.conf: |
+    [Service]
+    PrivateUsers=no
+    ExecStart=
+    ExecStart=dockerd
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dind
+spec:
+  hostUsers: false
+  containers:
+    - name: dind
+      image: ghcr.io/felipecrs/systemd-dind:trixie
+      tty: true
+      securityContext:
+        cgroupOptions:
+          mountMode: ReadWrite
+        capabilities:
+          add: [ALL]
+        procMount: Unmasked
+        appArmorProfile:
+          type: Unconfined
+        seccompProfile:
+          type: Unconfined
+      volumeMounts:
+        - name: run
+          mountPath: /run
+        - name: docker
+          mountPath: /var/lib/docker
+        - name: dockerd
+          mountPath: /etc/systemd/system/docker.service.d
+  volumes:
+    - name: run
+      emptyDir:
+        medium: Memory
+    - name: docker
+      emptyDir: {}
+    - name: dockerd
+      configMap:
+        name: dockerd
+```
+
+The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. Creating another one inside, as with Docker, does not work: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.
+
+- `hostUsers: false`: required here, as it is what keeps the capabilities away from the node.
+- `capabilities`: all of them, only within the user namespace of the pod, the same as Docker gets with [`PrivateUsers=full`](#in-the-image). The defaults differ between runtimes, and CRI-O leaves out [ones that containers need](https://github.com/cri-o/cri-o/blob/release-1.38/docs/crio.conf.5.md).
+- `procMount: Unmasked`: the equivalent of [`systempaths=unconfined`](#to-run-it).
+- `appArmorProfile`: the default profile blocks `mount`.
+- `seccompProfile`: only needed if the kubelet [defaults to `RuntimeDefault`](https://kubernetes.io/docs/tutorials/security/seccomp/#enable-the-use-of-runtimedefault-as-the-default-seccomp-profile-for-all-workloads), which [blocks `keyctl`](#to-run-it).
+- `emptyDir` on `/var/lib/docker`: the equivalent of the [`VOLUME`](#in-the-image). containerd creates one for it, but CRI-O does not, and then Docker does not start.
+
+Running containers with `--privileged` in it, such as the ones of the `docker-container` driver of Buildx, does not work: `/sys` is read-only, and unlike with Docker, a writable one cannot be mounted elsewhere, as `sysfs` does not support the [ID mapping of `hostPath` volumes](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#set-up-a-node-to-support-user-namespaces). A pod is also limited to [250 cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-limits), which the containers inside count towards.
+
 ## Why is each of these needed?
 
 ### To run it

@@ -82,6 +82,51 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 - `/etc/machine-id`: if missing, every start is considered a first boot and gets a new ID, as keeping it takes `SYS_ADMIN`. It is empty so that each container generates its own.
 - `/usr/lib/systemd/systemd`: the path that systemd reexecutes itself from.
 
+## Kubernetes
+
+It is supported from Kubernetes 1.38, the first where a pod can [ask for writable cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions) without being privileged:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: systemd
+spec:
+  hostUsers: false
+  containers:
+    - name: systemd
+      image: ghcr.io/felipecrs/systemd:trixie
+      tty: true
+      securityContext:
+        cgroupOptions:
+          mountMode: ReadWrite
+      volumeMounts:
+        - name: run
+          mountPath: /run
+  volumes:
+    - name: run
+      emptyDir:
+        medium: Memory
+```
+
+The cluster also needs:
+
+<!-- TODO: drop the unreleased note once containerd 2.5 and CRI-O 1.38 are out, and the feature gate once https://github.com/kubernetes/enhancements/issues/5474 is beta -->
+
+- The `CgroupOptions` [feature gate](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) on the API server and the kubelet, as [the feature](https://github.com/kubernetes/enhancements/issues/5474) is alpha and off by default. Without it, the API server silently drops `cgroupOptions`.
+- A container runtime with support for it, which **no release has yet**: [containerd 2.5](https://github.com/containerd/containerd/pull/14039) or [CRI-O 1.38](https://github.com/cri-o/cri-o/pull/10384). Without it, the pod stays `Pending`, as no node [declares the feature](https://kubernetes.io/docs/concepts/scheduling-eviction/node-declared-features/).
+- [cgroup v2 mounted with `nsdelegate`](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-node-requirements), which systemd does by default.
+- With containerd, `enable_criu = false` in its CRI plugin if CRIU is installed, as it [refuses writable cgroups otherwise](https://github.com/containerd/containerd/pull/14039).
+
+Why each setting is needed, besides what is [the same as with Docker](#to-run-it):
+
+- `cgroupOptions`: the equivalent of `--security-opt writable-cgroups=true`. With containerd, systemd exits without it, with `Failed to create /init.scope control group: Read-only file system`. CRI-O [already mounts them as writable for systemd](https://github.com/cri-o/cri-o/blob/v1.37.5/server/container_create_linux.go#L802). The [Restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted) forbids it.
+- `emptyDir` on `/run`: the equivalent of `--tmpfs /run`. With containerd, systemd exits without it, with `Failed to mount API filesystems`. CRI-O mounts one by itself. Kubernetes cannot clear it when only the container restarts, which systemd and Docker recovered from when tested.
+- `tty`: the equivalent of `-t`, without which `kubectl logs` is empty.
+- `hostUsers: false`: systemd boots without it, but then root in the pod is [root on the node](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/).
+
+Deleting the pod shuts systemd down in order and it exits with 0, as the runtime sends the `STOPSIGNAL` of the image.
+
 ## Development
 
 See [AGENTS.md](AGENTS.md).

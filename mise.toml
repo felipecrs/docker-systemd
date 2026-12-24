@@ -20,6 +20,11 @@ run = "docker buildx bake"
 description = "Test the images"
 run = "pytest"
 
+[tasks.test-kubernetes]
+description = "Test the images on Kubernetes"
+env = { KUBERNETES_TESTS = "1" }
+run = "pytest test_kubernetes.py"
+
 [tasks.lint]
 description = "Check everything"
 run = "hk check --all"
