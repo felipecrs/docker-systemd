@@ -107,9 +107,9 @@ jobs:
         run: |
           echo "source-tag=$SOURCE_TAG" >> "$GITHUB_OUTPUT"
           variants="$(docker buildx bake --print images | jq -c '[
-            # bin and passt are published on their own, and the ones without
-            # tags are only there as dependencies
-            .target | del(.bin, .passt) | to_entries[] | select(.value.tags) | {
+            # bin, passt, and source are published on their own, and the ones
+            # without tags are only there as dependencies
+            .target | del(.bin, .passt, .source) | to_entries[] | select(.value.tags) | {
               target: .key,
               image: (.value.tags[0] | sub(":.*"; "")),
               distribute: (.value.dockerfile != "Dockerfile"),
@@ -234,8 +234,35 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  publish-variants:
+  # reads the version of glibc from the binaries published above, and has to
+  # be there before anything else is built on them
+  publish-source:
     needs: [test, publish-bin, publish-passt]
+    uses: docker/github-builder/.github/workflows/bake.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
+    permissions:
+      contents: read
+      id-token: write # to sign the attestations
+      packages: write
+    with:
+      target: source
+      vars: PLATFORMS=linux/amd64,linux/arm64
+      # the last one fails the build if the binaries do not name this image
+      set: |
+        *.contexts.bin=docker-image://ghcr.io/felipecrs/systemd@${{ needs.publish-bin.outputs.digest }}
+        *.contexts.passt=docker-image://ghcr.io/felipecrs/passt@${{ needs.publish-passt.outputs.digest }}
+        source.args.SOURCE_IMAGE=ghcr.io/felipecrs/systemd:${{ needs.test.outputs.source-tag }}
+      output: image
+      push: true
+      meta-images: ghcr.io/felipecrs/systemd
+      meta-tags: type=raw,value=${{ needs.test.outputs.source-tag }}
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-variants:
+    needs: [test, publish-bin, publish-passt, publish-source]
     strategy:
       fail-fast: false
       matrix:

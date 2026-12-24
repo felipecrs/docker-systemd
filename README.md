@@ -154,6 +154,8 @@ cd source/docker-systemd
 docker buildx bake --allow=fs.read=.. --set bin.contexts.source=../systemd --set passt.contexts.source=../passt bin passt
 ```
 
+glibc is linked from the `libc6-dev` package of the `build` stage in `Dockerfile` and `passt/Dockerfile`, so to link a modified one, install it there, after the other packages.
+
 `systemd-dind` also has Docker, Buildx, Compose, containerd, runc, and tini, which come built, from the [`docker`](https://hub.docker.com/_/docker) image or the [packages of Docker](https://download.docker.com/linux/). It has the license files of these projects, but not of what is compiled into their binaries, such as Go modules, libseccomp, and glibc.
 
 ## Development

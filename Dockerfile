@@ -71,13 +71,16 @@ RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
 	# permissively licensed headers that get compiled in, whole, as they have
 	# their own notices, and the texts for the ones that only name their license
 	cp /src/src/basic/sparse-endian.h /src/src/include/uapi/linux/batman_adv.h \
-		/src/src/include/uapi/linux/nl80211.h /src/LICENSES/MIT.txt \
-		/src/LICENSES/BSD-2-Clause.txt .
+		/src/LICENSES/MIT.txt /src/LICENSES/BSD-2-Clause.txt .
+	# only the first comment of this one, as the whole header is huge
+	sed -n '/\/\*/,/\*\//{p;/\*\//q}' /src/src/include/uapi/linux/nl80211.h \
+		>nl80211.h.notice
+	grep -q 'permission notice appear in all copies' nl80211.h.notice
 	cat >NOTICE <<-EOT
 		systemd, copyright its contributors, is under LGPL-2.1-or-later
 		(LICENSE.LGPL2.1), and comes without any warranty. Parts of it are under
 		the MIT license (MIT.txt, sparse-endian.h, batman_adv.h), the ISC license
-		(nl80211.h), and BSD-2-Clause (bpf_insn.h, see BSD-2-Clause.txt).
+		(nl80211.h.notice), and BSD-2-Clause (bpf_insn.h, see BSD-2-Clause.txt).
 		Source: https://github.com/systemd/systemd/tree/$SYSTEMD_REVISION
 
 		glibc is linked into it, and is under LGPL-2.1-or-later (glibc.copyright,

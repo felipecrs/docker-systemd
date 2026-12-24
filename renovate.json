@@ -95,6 +95,7 @@
     {
       "description": "Each variant stays in the release it is named after",
       "matchManagers": ["dockerfile"],
+      "matchFileNames": ["Dockerfile", "passt/Dockerfile"],
       "matchPackageNames": ["alpine", "debian", "ubuntu"],
       "matchUpdateTypes": ["major", "minor", "patch"],
       "enabled": false
