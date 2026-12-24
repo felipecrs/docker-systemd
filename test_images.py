@@ -1,5 +1,6 @@
 import json
 import lzma
+import os
 import socket
 import subprocess
 import tarfile
@@ -115,6 +116,18 @@ ExecStart=/bin/sh -c "exit {code}"
         command=["--unit=test.service"],
     )
     assert exit_code(container) == code
+
+
+@pytest.mark.skipif("SYSTEMD_REVISION" in os.environ, reason="builds another release")
+@pytest.mark.parametrize("image", images("image"))
+def test_has_version_tag(image):
+    # such as "systemd 263 (263.1)", with the point release in the parentheses
+    entrypoint = "--entrypoint=/usr/lib/systemd/systemd"
+    output = docker("run", "--rm", "--init", entrypoint, image, "--version")
+    version = output.split("(")[1].split(")")[0]
+
+    repository, tag = image.split(":")
+    docker("image", "inspect", f"{repository}:{version}-{tag}")
 
 
 @pytest.mark.parametrize("image", images("dind"))

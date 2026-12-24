@@ -64,6 +64,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       variants: ${{ steps.variants.outputs.variants }}
+      bin-tags: ${{ steps.variants.outputs.bin-tags }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,6 +110,12 @@ jobs:
             }
           ]')"
           echo "variants=$variants" >> "$GITHUB_OUTPUT"
+          {
+            echo 'bin-tags<<EOF'
+            docker buildx bake --print bin |
+              jq -r '.target.bin.tags[] | "type=raw,value=" + sub(".*:"; "")'
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
 
   # the only job that has to be required to merge, as it depends on the others
   required-checks-passed:
@@ -139,7 +146,7 @@ jobs:
       cache: true
       cache-mode: max
       meta-images: ghcr.io/felipecrs/systemd
-      meta-tags: type=raw,value=bin
+      meta-tags: ${{ needs.test.outputs.bin-tags }}
     secrets:
       registry-auths: |
         - registry: ghcr.io

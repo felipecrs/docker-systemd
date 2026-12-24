@@ -20,6 +20,13 @@ variable "SYSTEMD_REVISION" {
   }
 }
 
+variable "SYSTEMD_VERSION" {
+  description = "Release of the systemd revision in the Dockerfile, for the tags"
+  type        = string
+  # updated by renovate together with the revision
+  default = "v263"
+}
+
 variable "VARIANTS" {
   description = "Distros and their tags, the first being the stage in the Dockerfile"
   type        = list(object({ distro = string, tags = list(string) }))
@@ -44,16 +51,25 @@ variable "DOCKER_VERSIONS" {
 }
 
 # as in the docker official images, such as 29.10.0-trixie, 29, and trixie
-function "dind_tags" {
-  params = [version, tags]
+function "version_tags" {
+  params = [versions, tags]
   result = flatten([
-    for prefix in concat(
-      [version, regex("^[0-9]+[.][0-9]+", version), split(".", version)[0]],
-      version == DOCKER_VERSIONS[0] ? [""] : [],
-    ) : [
-      for tag in tags : join("-", compact([prefix, tag == "latest" && prefix != "" ? "" : tag]))
+    for version in versions : [
+      for tag in tags : join("-", compact([version, tag == "latest" && version != "" ? "" : tag]))
     ]
   ])
+}
+
+# such as trixie, 263-trixie, and 263
+function "systemd_tags" {
+  params = [tags]
+  result = [
+    for tag in version_tags(distinct([
+      "",
+      trimprefix(SYSTEMD_VERSION, "v"),
+      split(".", trimprefix(SYSTEMD_VERSION, "v"))[0],
+    ]), tags) : "${IMAGE}:${tag}"
+  ]
 }
 
 function "metadata" {
@@ -85,7 +101,7 @@ target "bin" {
   description = "Only the static binary"
   inherits    = ["_common"]
   target      = "bin"
-  tags        = ["${IMAGE}:bin"]
+  tags        = systemd_tags(["bin"])
   labels      = metadata("systemd")
   annotations = [for k, v in metadata("systemd") : "index,manifest:${k}=${v}"]
 }
@@ -111,7 +127,7 @@ target "image" {
   args = {
     VARIANT = variant.tags[0]
   }
-  tags        = [for tag in variant.tags : "${IMAGE}:${tag}"]
+  tags        = systemd_tags(variant.tags)
   labels      = metadata("systemd on ${variant.tags[0]}")
   annotations = [for k, v in metadata("systemd on ${variant.tags[0]}") : "index,manifest:${k}=${v}"]
 }
@@ -133,7 +149,12 @@ target "dind" {
   args = {
     DOCKER_VERSION = version
   }
-  tags        = [for tag in dind_tags(version, variant.tags) : "${IMAGE}-dind:${tag}"]
+  tags = [
+    for tag in version_tags(concat(
+      [version, regex("^[0-9]+[.][0-9]+", version), split(".", version)[0]],
+      version == DOCKER_VERSIONS[0] ? [""] : [],
+    ), variant.tags) : "${IMAGE}-dind:${tag}"
+  ]
   labels      = metadata("systemd and docker ${version} on ${variant.tags[0]}")
   annotations = [for k, v in metadata("systemd and docker ${version} on ${variant.tags[0]}") : "index,manifest:${k}=${v}"]
 }

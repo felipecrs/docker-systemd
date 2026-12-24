@@ -15,6 +15,8 @@ Tags follow the ones of the [Docker Official Images](https://hub.docker.com/_/do
 - `alpine`, `alpine3.25`, `alpine3.24`, `alpine3.23`, `alpine3.22`: Alpine with systemd as PID 1
 - `bin`: only the static binary
 
+To stay on a release of systemd, prefix a tag with it, such as `263-trixie` and `263-bin`, or `263` for `latest`. Those stop being updated once a newer release is out.
+
 `ghcr.io/felipecrs/passt`:
 
 - `bin`: only the static binary of [passt](https://passt.top), which behaves as `pasta` if named as such
