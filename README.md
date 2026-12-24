@@ -15,7 +15,7 @@ Tags follow the ones of the [Docker Official Images](https://hub.docker.com/_/do
 - `alpine`, `alpine3.25`, `alpine3.24`, `alpine3.23`, `alpine3.22`: Alpine with systemd as PID 1
 - `bin`: only the static binary, and its licenses
 
-To stay on a release of systemd, prefix a tag with it, such as `263-trixie` and `263-bin`, or `263` for `latest`. Those follow its point releases, and stop being updated once the next major release is out.
+To stay on a release of systemd, prefix a tag with it, such as `263-trixie` and `263-bin`, or `263` for `latest`. Those follow its point releases, which also get tags such as `263.1-trixie`, and stop being updated once the next major release is out.
 
 `ghcr.io/felipecrs/passt`:
 
@@ -75,7 +75,7 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 
 ## Licenses
 
-The binaries are built from unmodified sources, and keep their own licenses:
+The [MIT license](LICENSE) covers this repository, not the binaries in the images. Those are built from unmodified sources, and keep their own licenses:
 
 - systemd ([source](https://github.com/systemd/systemd)): [LGPL-2.1-or-later](https://github.com/systemd/systemd/blob/main/LICENSES/README.md)
 - passt ([source](https://passt.top/passt/)): [GPL-2.0-or-later, with parts under BSD-3-Clause](https://passt.top/passt/tree/LICENSES)
