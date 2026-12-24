@@ -5,8 +5,8 @@
 # https://github.com/moby/buildkit/pull/7386
 # https://github.com/moby/buildkit/pull/7463
 
-# 2026_12_04.a39d958
-ARG PASST_REVISION=a39d958da8eb1ca6b582648f328408623f0a04e4
+# 2026_12_23.4f22a85
+ARG PASST_REVISION=4f22a85ab0d9559f92943775f746329f5b919867
 # use the commit time of the source, so that the build is reproducible
 ARG SOURCE_DATE_EPOCH=source
 
