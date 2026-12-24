@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 import re
@@ -37,13 +38,21 @@ def apply():
             manifest,
         )
         assert replaced == 1
-        # CRI-O mounts /run and writable cgroups by itself if the entrypoint is
-        # systemd, which would hide that the settings of the readme are wrong
-        manifest, replaced = re.subn(
-            r"( +)tty: true\n",
-            r"\g<0>\g<1>command: [sh, -c, exec /usr/lib/systemd/systemd]\n",
-            manifest,
-        )
+        version = json.loads(kubectl("version", "--output=json"))["serverVersion"]
+        if version["minor"] == "37":
+            # the readme says that CRI-O 1.37 runs the pod without it
+            manifest, replaced = re.subn(
+                r" +cgroupOptions:\n +mountMode: ReadWrite\n", "", manifest
+            )
+        else:
+            # CRI-O mounts /run and writable cgroups by itself if the entrypoint
+            # is systemd, which would hide that the settings of the readme are
+            # wrong
+            manifest, replaced = re.subn(
+                r"( +)tty: true\n",
+                r"\g<0>\g<1>command: [sh, -c, exec /usr/lib/systemd/systemd]\n",
+                manifest,
+            )
         assert replaced == 1
         source, destination = f"docker-daemon:{image}", f"containers-storage:{image}"
         run("sudo", "skopeo", "copy", source, destination)
@@ -107,6 +116,9 @@ def test_dind(apply, tag):
         options = ["--quiet", "--rm", "--memory=64m", f"--network={network}"]
         limit = nested("run", *options, "alpine", "sh", "-c", command)
         assert int(limit) == 64 * 1024 * 1024
+
+    # privileged ones work with CRI-O, such as the ones of Buildx
+    nested("run", "--quiet", "--rm", "--privileged", "alpine", "true")
 
     # publishes ports on the IP of the pod
     command = ["nc", "-lk", "-p", "80", "-e", "echo", "hello"]

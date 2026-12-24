@@ -83,6 +83,8 @@ spec:
         name: dockerd
 ```
 
+With [CRI-O 1.37](../README.md#with-cri-o-137), remove `cgroupOptions` here too.
+
 The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. It cannot create another one inside, as it does outside of Kubernetes: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.
 
 - `--mtu` and [`--default-network-opt`](https://docs.docker.com/reference/cli/dockerd/#default-network-options): give the networks of Docker the MTU of the pod. Pod networks often have a smaller one than the 1500 that Docker defaults to, and then connections from containers can hang.
@@ -95,7 +97,7 @@ The pod is already a user namespace, so Docker runs directly in it, which the `C
 
 The pod violates the [Baseline Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#baseline), because of `capabilities`, `appArmorProfile`, and `seccompProfile`, so its namespace has to allow that. Its root is not root on the node, and cannot change settings of the host in `/proc/sys`. However, without seccomp and AppArmor, much more of the kernel is reachable from it, so do not run anything you do not trust in it.
 
-Running containers with `--privileged` in it, such as the ones of the `docker-container` driver of Buildx, does not work: `/sys` is read-only, and unlike with Docker, a writable one cannot be mounted elsewhere, as `sysfs` does not support the [ID mapping of `hostPath` volumes](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#set-up-a-node-to-support-user-namespaces). A pod is also limited to [250 cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-limits), which the containers inside count towards.
+Running containers with `--privileged` in it, such as the ones of the `docker-container` driver of Buildx, works with CRI-O, but not with containerd, which fails them with `error mounting "sysfs" to rootfs at "/sys"`. Unlike with Docker, a writable `/sys` cannot be mounted elsewhere to fix that, as `sysfs` does not support the [ID mapping of `hostPath` volumes](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#set-up-a-node-to-support-user-namespaces). With `cgroupOptions`, a pod is also limited to [250 cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-limits), which the containers inside count towards.
 
 ## Why is each of these needed?
 

@@ -64,17 +64,17 @@
       "description": "Update the commit of the annotated branches in scripts",
       "managerFilePatterns": [".github/*.sh"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\w+=(?<currentDigest>[0-9a-f]{40})"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\s*\\w+=(?<currentDigest>[0-9a-f]{40})"
       ]
     },
     {
       "customType": "regex",
-      "description": "Update k3s",
+      "description": "Update the annotated releases in scripts, such as of k3s",
       "managerFilePatterns": [".github/*.sh"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>k3s-io/k3s)\\nK3S_VERSION=(?<currentValue>\\S+)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+=(?<currentValue>v\\S+)"
       ],
-      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<prerelease>rc\\d+))?\\+k3s(?<build>\\d+)$"
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<prerelease>rc\\d+))?(\\+k3s(?<build>\\d+))?$"
     }
   ],
   "packageRules": [
@@ -107,8 +107,8 @@
       "groupName": "base images"
     },
     {
-      "description": "ci tests the oldest Kubernetes that is supported",
-      "matchDepNames": ["k3s-io/k3s"],
+      "description": "ci tests the minor releases that the READMEs name",
+      "matchDepNames": ["k3s-io/k3s", "cri-o/cri-o"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
     },

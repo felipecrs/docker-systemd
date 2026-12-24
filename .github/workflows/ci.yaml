@@ -132,6 +132,8 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
+        # the one with the field, and the released one that CRI-O also works on
+        kubernetes: ["1.37", "1.38"]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
@@ -164,7 +166,7 @@ jobs:
             --set "*.contexts.passt=passt-bin/$platform"
 
       - name: Set up Kubernetes
-        run: .github/setup-kubernetes.sh
+        run: .github/setup-kubernetes.sh ${{ matrix.kubernetes }}
 
       - name: Test on Kubernetes
         env:

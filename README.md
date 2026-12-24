@@ -86,7 +86,7 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 
 ## Kubernetes
 
-It is supported from Kubernetes 1.38, the first where a pod can [ask for writable cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions) without being privileged:
+It is supported from Kubernetes 1.38, the first where a pod can [ask for writable cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions) without being privileged. No released runtime supports that yet, but the images already run on [Kubernetes 1.37 with CRI-O 1.37](#with-cri-o-137).
 
 ```yaml
 apiVersion: v1
@@ -129,6 +129,17 @@ What each setting is for, most of them [the same as with Docker](#to-run-it):
 - `hostUsers: false`: systemd boots without it, but then root in the pod is [root on the node](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/).
 
 Deleting the pod shuts systemd down in order and it exits with 0, as the runtime sends the `STOPSIGNAL` of the image.
+
+### With CRI-O 1.37
+
+<!-- TODO: drop once https://github.com/cri-o/cri-o/releases has v1.38.0 -->
+
+Kubernetes 1.37 also runs the pod, with [CRI-O](https://cri-o.io) 1.37, which [mounts writable cgroups](https://github.com/cri-o/cri-o/blob/v1.37.5/server/container_create_linux.go#L802) by itself into a container [whose command is systemd](https://github.com/cri-o/cri-o/blob/v1.37.5/internal/factory/container/container.go#L669). Use the pod above, but:
+
+- Remove `cgroupOptions`, which Kubernetes 1.37 rejects: `unknown field "spec.containers[0].securityContext.cgroupOptions"`.
+- Do not start systemd through a shell in `command`, as CRI-O then does not see that it is systemd, and systemd exits: `Failed to create /init.scope control group: Read-only file system`.
+
+Of what the cluster needs above, only cgroup v2 and support for user namespaces apply.
 
 ## Licenses
 
