@@ -24,7 +24,11 @@ FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34
 
 FROM scratch AS source
 ARG SYSTEMD_REVISION
-ADD https://github.com/systemd/systemd.git?ref=${SYSTEMD_REVISION}&fetch-by-commit=true&mtime=commit /
+# TODO: add &fetch-by-commit=true, to fetch only this commit instead of all of
+# history, once the runners have Docker 29.5 or newer: the tests build this too,
+# with the BuildKit of their Docker, which does not support it before that
+# https://github.com/actions/runner-images/issues/15330
+ADD https://github.com/systemd/systemd.git?ref=${SYSTEMD_REVISION}&mtime=commit /
 
 # upstream recipe: https://github.com/systemd/systemd/pull/42820
 FROM resolute AS build
