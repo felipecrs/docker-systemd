@@ -42,7 +42,7 @@ Podman needs none of those options:
 podman run --rm -it ghcr.io/felipecrs/systemd
 ```
 
-It turns on its [systemd mode](https://docs.podman.io/en/latest/markdown/podman-run.1.html#systemd-true-false-always) by itself for a command named `systemd`, which mounts a tmpfs on `/run` and makes the cgroups writable. Its documentation says that hosts with SELinux also need `setsebool -P container_manage_cgroup true`.
+Its [systemd mode](https://docs.podman.io/en/latest/markdown/podman-run.1.html#systemd-true-false-always) mounts a tmpfs on `/run` and makes the cgroups writable, and is on by default for a command named `systemd`. Podman's documentation says that hosts with SELinux also need `setsebool -P container_manage_cgroup true`.
 
 ### Using your own base image
 
