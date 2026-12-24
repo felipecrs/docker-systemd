@@ -134,7 +134,9 @@ def test_has_version_tag(image):
     assert values["SYSTEMD_VERSION"] == f"v{version}"
 
     repository, tag = image.split(":")
-    docker("image", "inspect", f"{repository}:{version}-{tag}")
+    # the major one too, which differs from the version in point releases
+    for prefix in (version, version.split(".")[0]):
+        docker("image", "inspect", f"{repository}:{prefix}-{tag}")
 
 
 @pytest.mark.parametrize("image", images("dind"))

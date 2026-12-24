@@ -11,7 +11,7 @@ variable "PLATFORMS" {
 }
 
 variable "SYSTEMD_REVISION" {
-  description = "systemd commit to build, defaults to the one in the Dockerfile"
+  description = "systemd commit to build, defaults to the one in the Dockerfile; set SYSTEMD_VERSION too"
   type        = string
   default     = null
   validation {
