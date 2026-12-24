@@ -84,7 +84,7 @@ Both have glibc, from Ubuntu, linked into them, which is under LGPL-2.1-or-later
 
 Each image has the license texts in `/usr/share/licenses/`, along with a `NOTICE` that links to the exact sources it was built from.
 
-`systemd-dind:alpine` also has there the licenses of Docker, Buildx, Compose, containerd, runc, and tini, as the [`docker`](https://hub.docker.com/_/docker) image that it copies them from has none.
+`systemd-dind` also has there the licenses of Docker, Buildx, Compose, containerd, runc, and tini, as the [`docker`](https://hub.docker.com/_/docker) image has none of them, and the [packages of Docker](https://download.docker.com/linux/) only the one of containerd.
 
 ## Development
 
