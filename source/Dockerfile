@@ -15,6 +15,8 @@ FROM scratch AS systemd-source
 FROM scratch AS passt-source
 
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS glibc
+# the image the NOTICE files have to name, only checked when publishing
+ARG SOURCE_IMAGE=""
 # the versions that got linked into the binaries, as their NOTICE files say:
 # the archive of ubuntu only has the newest ones, while launchpad keeps all
 RUN --mount=type=bind,from=bin,source=/usr/share/licenses,target=/bin-licenses \
@@ -26,6 +28,8 @@ RUN --mount=type=bind,from=bin,source=/usr/share/licenses,target=/bin-licenses \
 	for notice in /bin-licenses/systemd/NOTICE /passt-licenses/passt/NOTICE; do
 		version="$(sed -n 's,.*/+source/glibc/,,p' "$notice")"
 		test -n "$version"
+		test -z "$SOURCE_IMAGE" ||
+			grep -qxF "$SOURCE_IMAGE, for the same platform." "$notice"
 		url="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/$version"
 		wget -O "glibc_$version.dsc" "$url/glibc_$version.dsc"
 		# the files that the source package is made of, with their checksums

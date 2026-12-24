@@ -28,7 +28,7 @@ SYSTEMD_LICENSES = [
     "systemd/NOTICE",
     "systemd/batman_adv.h",
     "systemd/glibc.copyright",
-    "systemd/nl80211.h",
+    "systemd/nl80211.h.notice",
     "systemd/sparse-endian.h",
 ]
 DIND_LICENSES = [
