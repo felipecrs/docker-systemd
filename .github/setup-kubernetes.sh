@@ -12,8 +12,9 @@ case $version in
 	# https://github.com/cri-o/cri-o/releases has v1.38.0
 	# renovate: datasource=github-releases depName=cri-o/cri-o
 	CRIO_REVISION=v1.37.5
-	# renovate: datasource=github-releases depName=k3s-io/k3s
+	# renovate: datasource=github-tags depName=k3s-io/k3s
 	K3S_VERSION=v1.37.4+k3s1
+	K3S_REVISION=7543011913203918f19d4049d8cc58ab42d67605
 	set --
 	;;
 1.38)
@@ -28,8 +29,9 @@ case $version in
 	# TODO: use the release once https://github.com/cri-o/cri-o/releases has v1.38.0
 	# renovate: datasource=custom.cri-o depName=cri-o/cri-o currentValue=release-1.38
 	CRIO_REVISION=eeb163d3207ec3cf7be68c8b5ca6f2b73965a56a
-	# renovate: datasource=github-releases depName=k3s-io/k3s
+	# renovate: datasource=github-tags depName=k3s-io/k3s
 	K3S_VERSION=v1.38.0-rc3+k3s1
+	K3S_REVISION=8f727a30f68acd00f9ceb2e0cab5a988887ee30e
 	set -- --kube-apiserver-arg=feature-gates=CgroupOptions=true \
 		--kubelet-arg=feature-gates=CgroupOptions=true
 	;;
@@ -69,8 +71,11 @@ fi
 sudo systemctl daemon-reload
 sudo systemctl start crio
 
-curl -sSfL "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" |
-	INSTALL_K3S_VERSION=$K3S_VERSION sh -s - "$@" \
+# pinned to the commit of the release, and not piped, so that a download that
+# fails does not go unnoticed
+curl -sSfL -o "$download/install-k3s.sh" \
+	"https://raw.githubusercontent.com/k3s-io/k3s/$K3S_REVISION/install.sh"
+INSTALL_K3S_VERSION=$K3S_VERSION sh "$download/install-k3s.sh" "$@" \
 		--container-runtime-endpoint=unix:///var/run/crio/crio.sock \
 		--disable=traefik --disable=servicelb --disable=metrics-server \
 		--write-kubeconfig-mode=644

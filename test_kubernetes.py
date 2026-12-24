@@ -27,7 +27,7 @@ def kubectl(*args, **kwargs):
 def apply():
     applied = []
 
-    def apply(readme, image):
+    def apply(readme, image, as_written):
         # apply what the readme says, so that it cannot go stale
         section = pathlib.Path(readme).read_text().split("\n## Kubernetes\n")[1]
         manifest = section.split("```yaml\n")[1].split("```")[0]
@@ -44,7 +44,8 @@ def apply():
             manifest, replaced = re.subn(
                 r" +cgroupOptions:\n +mountMode: ReadWrite\n", "", manifest
             )
-        else:
+            assert replaced == 1
+        elif not as_written:
             # CRI-O mounts /run and writable cgroups by itself if the entrypoint
             # is systemd, which would hide that the settings of the readme are
             # wrong
@@ -53,7 +54,7 @@ def apply():
                 r"\g<0>\g<1>command: [sh, -c, exec /usr/lib/systemd/systemd]\n",
                 manifest,
             )
-        assert replaced == 1
+            assert replaced == 1
         source, destination = f"docker-daemon:{image}", f"containers-storage:{image}"
         run("sudo", "skopeo", "copy", source, destination)
 
@@ -94,16 +95,32 @@ def stop(pod):
         patch("null")
 
 
-def test_systemd(apply):
-    pod = apply("README.md", "ghcr.io/felipecrs/systemd:trixie")
+def crash(pod):
+    """Kills the PID 1 of the pod, and waits for its container to be restarted"""
+    path = "--output=jsonpath={.status.containerStatuses[0].containerID}"
+    container = kubectl("get", pod, path).removeprefix("cri-o://")
+    endpoint = "--runtime-endpoint=unix:///var/run/crio/crio.sock"
+    info = json.loads(run("sudo", "crictl", endpoint, "inspect", container))
+    run("sudo", "kill", "-9", str(info["info"]["pid"]))
+    count = "{.status.containerStatuses[0].restartCount}"
+    kubectl("wait", f"--for=jsonpath={count}=1", pod, "--timeout=120s")
+
+
+# as the readme writes them, which lets CRI-O mount things by itself, and not
+@pytest.mark.parametrize("as_written", [True, False])
+def test_systemd(apply, as_written):
+    pod = apply("README.md", "ghcr.io/felipecrs/systemd:trixie", as_written)
 
     assert stop(pod) == 0
 
 
 # one of each way the image is built
-@pytest.mark.parametrize("tag", ["trixie", "alpine"])
-def test_dind(apply, tag):
-    pod = apply("dind/README.md", f"ghcr.io/felipecrs/systemd-dind:{tag}")
+@pytest.mark.parametrize(
+    ("tag", "as_written"), [("trixie", True), ("trixie", False), ("alpine", False)]
+)
+def test_dind(apply, tag, as_written):
+    image = f"ghcr.io/felipecrs/systemd-dind:{tag}"
+    pod = apply("dind/README.md", image, as_written)
 
     def nested(*args):
         return kubectl("exec", pod, "--", "docker", *args)
@@ -125,5 +142,9 @@ def test_dind(apply, tag):
     nested("run", "--quiet", "--detach", "--publish=8080:80", "alpine", *command)
     address = kubectl("get", pod, "--output=jsonpath={.status.podIP}")
     assert receive(address, 8080) == b"hello\n"
+
+    # the files in /run stay when the container restarts, such as PID files
+    crash(pod)
+    retry(lambda: nested("run", "--quiet", "--rm", "alpine", "true"))
 
     assert stop(pod) == 0

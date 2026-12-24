@@ -2,7 +2,7 @@
 
 [systemd](https://github.com/systemd/systemd) as a single static binary, to use as PID 1 in containers. No unit files are needed, as the binary embeds a basic set of them.
 
-Requires Docker >= 28 or Podman, on a cgroup v2 host. Available for `linux/amd64` and `linux/arm64`.
+Requires Docker >= 28, Podman, or [Kubernetes](#kubernetes), on a cgroup v2 host. Available for `linux/amd64` and `linux/arm64`.
 
 ## Images
 

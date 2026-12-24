@@ -72,7 +72,7 @@
       "description": "Update the annotated releases in scripts, such as of k3s",
       "managerFilePatterns": [".github/*.sh"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+=(?<currentValue>v\\S+)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+=(?<currentValue>v\\S+)(\\n\\s*\\w+_REVISION=(?<currentDigest>[0-9a-f]{40}))?"
       ],
       "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<prerelease>rc\\d+))?(\\+k3s(?<build>\\d+))?$"
     }
@@ -111,6 +111,11 @@
       "matchDepNames": ["k3s-io/k3s", "cri-o/cri-o"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
+    },
+    {
+      "description": "Each new build of CRI-O would publish the images again",
+      "matchDepNames": ["cri-o/cri-o"],
+      "extends": ["schedule:weekly"]
     },
     {
       "description": "Docker is updated through the annotated versions",
