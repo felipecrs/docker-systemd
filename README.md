@@ -51,10 +51,7 @@ If your image also installs the systemd package from the distro, copy the binary
 
 ### To run it
 
-<!-- TODO: check this section again once https://github.com/systemd/systemd/issues/45582 is fixed and released -->
-
-- `--tmpfs /run`: systemd refuses to boot unless `/run` is a mount. It cannot mount it itself, even with `SYS_ADMIN`, as the static binary [has no libmount](https://github.com/systemd/systemd/blob/v263/src/shared/mount-util.c#L964-L968), and [cannot mount anything with options](https://github.com/systemd/systemd/issues/45582) without it.
-  - Running without it was [requested and closed](https://github.com/systemd/systemd/issues/8657) in 2018, and nothing seems to be open about it.
+- `--tmpfs /run`: systemd refuses to boot unless `/run` is a mount. It cannot mount it itself, even with `SYS_ADMIN`, as the static binary [has no libmount](https://github.com/systemd/systemd/blob/v263/src/shared/mount-util.c#L964-L968), without which it cannot mount anything with options. systemd [says this is expected](https://github.com/systemd/systemd/issues/45582#issuecomment-8007768531) of a minimal build, and that the container manager should set up the filesystems.
   - `VOLUME /run` in the image also makes it boot, but then it is not cleared on restart, [as it should](https://uapi-group.org/specifications/specs/linux_file_system_hierarchy/#run). For example, a PID file left there makes Docker fail to start in `systemd-dind:alpine` after the container is killed. It would also be on disk, and leave a volume behind for each container not run with `--rm`.
 - `--security-opt writable-cgroups=true`: systemd creates a cgroup for each service, and Docker mounts them read-only.
   - The option was [added in Docker 28](https://github.com/moby/moby/pull/48828), instead of [making them writable by default](https://github.com/moby/moby/issues/42040). No newer version drops the need for it.

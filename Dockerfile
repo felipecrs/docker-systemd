@@ -41,8 +41,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 		pkg-config \
 		python3-jinja2
 EOF
-# TODO: the fix for https://github.com/systemd/systemd/issues/45582 may need
-# -Dlibmount=enabled here, as all optional features are disabled
 RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
 	set -eux
 	meson setup /build /src \
