@@ -2,7 +2,7 @@
 
 [systemd](https://github.com/systemd/systemd) as a single static binary, to use as PID 1 in containers. No unit files are needed, as the binary embeds a basic set of them.
 
-Requires Docker >= 28 on a cgroup v2 host. Available for `linux/amd64` and `linux/arm64`.
+Requires Docker >= 28 or Podman, on a cgroup v2 host. Available for `linux/amd64` and `linux/arm64`.
 
 ## Images
 
@@ -35,6 +35,16 @@ docker run --rm -it \
 ```
 
 Stop it with `docker stop`, and it will shut down in order and exit 0.
+
+### Podman
+
+[Podman](https://podman.io) needs neither `--tmpfs` nor `--security-opt`:
+
+```sh
+podman run --rm -it ghcr.io/felipecrs/systemd
+```
+
+Its [systemd mode](https://docs.podman.io/en/latest/markdown/podman-run.1.html#systemd-true-false-always) mounts a tmpfs on `/run` and makes the cgroups writable, and is on by default for a command named `systemd`. `systemd-dind` is only tested with Docker.
 
 ### Using your own base image
 
