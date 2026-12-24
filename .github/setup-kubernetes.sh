@@ -8,17 +8,29 @@ set -eux
 # feature gate once https://github.com/kubernetes/enhancements/issues/5474 is
 # beta, planned for 1.39
 
-# no release of a container runtime has the field yet, but CRI-O publishes a
-# build of each commit, and this branch has https://github.com/cri-o/cri-o/pull/10384
-# renovate: datasource=git-refs depName=https://github.com/cri-o/cri-o currentValue=release-1.38
+# no release of a container runtime has the field yet, but CRI-O builds the head
+# of its branches once a day, and this one has
+# https://github.com/cri-o/cri-o/pull/10384
+# TODO: use the release once https://github.com/cri-o/cri-o/releases has v1.38.0
+# renovate: datasource=custom.cri-o depName=cri-o/cri-o currentValue=release-1.38
 CRIO_REVISION=eeb163d3207ec3cf7be68c8b5ca6f2b73965a56a
 
 # renovate: datasource=github-releases depName=k3s-io/k3s
 K3S_VERSION=v1.38.0-rc3+k3s1
 
-curl -sSfL "https://storage.googleapis.com/cri-o/artifacts/cri-o.$(dpkg --print-architecture).$CRIO_REVISION.tar.gz" |
-	tar -xz -C /tmp
-(cd /tmp/cri-o && sudo ./install)
+download=$(mktemp -d)
+for file in tar.gz tar.gz.bundle; do
+	curl -sSfL -o "$download/cri-o.$file" \
+		"https://storage.googleapis.com/cri-o/artifacts/cri-o.$(dpkg --print-architecture).$CRIO_REVISION.$file"
+done
+# signed by the workflow that builds it
+cosign verify-blob "$download/cri-o.tar.gz" --bundle "$download/cri-o.tar.gz.bundle" \
+	--certificate-identity https://github.com/cri-o/packaging/.github/workflows/obs.yml@refs/heads/main \
+	--certificate-oidc-issuer https://token.actions.githubusercontent.com
+tar -xzf "$download/cri-o.tar.gz" -C "$download"
+# the signature does not say which commit was built
+"$download/cri-o/bin/crio" version | grep "GitCommit: *$CRIO_REVISION"
+(cd "$download/cri-o" && sudo ./install)
 # where k3s puts its network. CRI-O refuses writable cgroups while it can
 # checkpoint, which it can on the runners, as they have CRIU
 sudo tee /etc/crio/crio.conf.d/20-k3s.conf <<-'EOF'

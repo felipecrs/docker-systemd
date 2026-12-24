@@ -98,14 +98,6 @@ jobs:
       - name: Test variants
         run: mise run test --verbose
 
-      - name: Set up Kubernetes
-        run: .github/setup-kubernetes.sh
-
-      - name: Test on Kubernetes
-        env:
-          KUBECONFIG: /etc/rancher/k3s/k3s.yaml
-        run: mise run test-kubernetes --verbose
-
       - name: List variants
         id: variants
         env:
@@ -132,9 +124,56 @@ jobs:
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
+  # on its own, as it runs a build of CRI-O that is not released, and the outputs
+  # of the test job decide what is published
+  test-kubernetes:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          version: 2026.12.16
+
+      - name: Download binary
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin
+          path: bin
+
+      - name: Download passt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: passt
+          path: passt-bin
+
+      - name: Build images
+        run: |
+          platform="linux_$(dpkg --print-architecture)"
+          chmod +x "bin/$platform/systemd" "passt-bin/$platform/passt"
+          mise run build image dind \
+            --set "*.contexts.bin=bin/$platform" \
+            --set "*.contexts.passt=passt-bin/$platform"
+
+      - name: Set up Kubernetes
+        run: .github/setup-kubernetes.sh
+
+      - name: Test on Kubernetes
+        env:
+          KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+        run: mise run test-kubernetes --verbose
+
   # the only job that has to be required to merge, as it depends on the others
   required-checks-passed:
-    needs: [lint, build, test]
+    needs: [lint, build, test, test-kubernetes]
     # otherwise it is skipped when they fail, and skipped checks count as passed
     if: always()
     runs-on: ubuntu-26.04
@@ -146,7 +185,7 @@ jobs:
         run: jq --exit-status 'map_values(.result) | ., all(. == "success")' <<<"$NEEDS"
 
   publish-bin:
-    needs: [lint, test]
+    needs: [lint, test, test-kubernetes]
     if: github.event_name == 'push'
     uses: docker/github-builder/.github/workflows/bake.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
     permissions:
@@ -171,7 +210,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
   publish-passt:
-    needs: [lint, test]
+    needs: [lint, test, test-kubernetes]
     if: github.event_name == 'push'
     uses: docker/github-builder/.github/workflows/bake.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
     permissions:

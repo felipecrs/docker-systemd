@@ -118,6 +118,7 @@ The cluster also needs:
 - The `CgroupOptions` [feature gate](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) on the API server and the kubelet, as [the feature](https://github.com/kubernetes/enhancements/issues/5474) is alpha and off by default. Without it, the API server silently drops `cgroupOptions`.
 - A container runtime with support for it, which no release has yet: [containerd 2.5](https://github.com/containerd/containerd/pull/14039) or [CRI-O 1.38](https://github.com/cri-o/cri-o/pull/10384). Without it, the pod stays `Pending`, as no node [declares the feature](https://kubernetes.io/docs/concepts/scheduling-eviction/node-declared-features/).
 - [cgroup v2 mounted with `nsdelegate`](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-node-requirements), which systemd does by default.
+- [Support for user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#set-up-a-node-to-support-user-namespaces), which needs Linux 6.3 or later, as that is when tmpfs, such as the one on `/run`, can be ID-mapped.
 - If [CRIU](https://criu.org) is installed, support for it turned off in the runtime, or it refuses writable cgroups, as CRIU [can remove `nsdelegate`](https://github.com/checkpoint-restore/criu/issues/3029). That is `enable_criu = false` in the CRI plugin of containerd, and `container_level_enabled = "none"` in `[crio.checkpoint_restore]` of CRI-O.
 
 What each setting is for, most of them [the same as with Docker](#to-run-it):

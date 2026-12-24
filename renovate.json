@@ -10,6 +10,14 @@
     ":semanticCommitTypeAll(build)"
   ],
   "rebaseWhen": "behind-base-branch",
+  "customDatasources": {
+    "cri-o": {
+      "description": "Newest commit of a branch that CRI-O has a build of, as it only builds once a day",
+      "defaultRegistryUrlTemplate": "https://storage.googleapis.com/cri-o/latest-bundle-{{currentValue}}.txt",
+      "format": "plain",
+      "transformTemplates": ["{\"releases\": [{\"version\": \"{{currentValue}}\", \"digest\": releases[0].version}]}"]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -96,6 +104,12 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["alpine", "debian", "ubuntu"],
       "groupName": "base images"
+    },
+    {
+      "description": "ci tests the oldest Kubernetes that is supported",
+      "matchDepNames": ["k3s-io/k3s"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
     },
     {
       "description": "Docker is updated through the annotated versions",

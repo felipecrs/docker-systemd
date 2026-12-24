@@ -39,11 +39,12 @@ def apply():
         assert replaced == 1
         # CRI-O mounts /run and writable cgroups by itself if the entrypoint is
         # systemd, which would hide that the settings of the readme are wrong
-        manifest = re.sub(
+        manifest, replaced = re.subn(
             r"( +)tty: true\n",
             r"\g<0>\g<1>command: [sh, -c, exec /usr/lib/systemd/systemd]\n",
             manifest,
         )
+        assert replaced == 1
         source, destination = f"docker-daemon:{image}", f"containers-storage:{image}"
         run("sudo", "skopeo", "copy", source, destination)
 
@@ -52,6 +53,9 @@ def apply():
         applied.append((manifest, pod))
         kubectl("wait", "--for=condition=Ready", pod, "--timeout=120s")
         retry(lambda: run("grep", "Startup finished", input=kubectl("logs", pod)))
+        # root in the pod is not root on the node
+        uid_map = kubectl("exec", pod, "--", "cat", "/proc/self/uid_map")
+        assert uid_map.split()[1] != "0"
         return pod
 
     yield apply
