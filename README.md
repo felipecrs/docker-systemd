@@ -36,13 +36,13 @@ Stop it with `docker stop`, and it will shut down in order and exit 0.
 
 ### Podman
 
-Podman needs none of those options:
+[Podman](https://podman.io) needs neither `--tmpfs` nor `--security-opt`:
 
 ```sh
 podman run --rm -it ghcr.io/felipecrs/systemd
 ```
 
-Its [systemd mode](https://docs.podman.io/en/latest/markdown/podman-run.1.html#systemd-true-false-always) mounts a tmpfs on `/run` and makes the cgroups writable, and is on by default for a command named `systemd`. Podman's documentation says that hosts with SELinux also need `setsebool -P container_manage_cgroup true`.
+Its [systemd mode](https://docs.podman.io/en/latest/markdown/podman-run.1.html#systemd-true-false-always) mounts a tmpfs on `/run` and makes the cgroups writable, and is on by default for a command named `systemd`. `systemd-dind` is only tested with Docker.
 
 ### Using your own base image
 
