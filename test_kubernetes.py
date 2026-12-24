@@ -39,7 +39,10 @@ def apply():
         )
         assert replaced == 1
         version = json.loads(kubectl("version", "--output=json"))["serverVersion"]
+        # TODO: drop 1.37 once https://github.com/cri-o/cri-o/releases has v1.38.0
         if version["minor"] == "37":
+            if not as_written:
+                pytest.skip("the shell is there to test the field, which 1.37 lacks")
             # the readme says that CRI-O 1.37 runs the pod without it
             manifest, replaced = re.subn(
                 r" +cgroupOptions:\n +mountMode: ReadWrite\n", "", manifest
@@ -116,7 +119,7 @@ def test_systemd(apply, as_written):
 
 # one of each way the image is built
 @pytest.mark.parametrize(
-    ("tag", "as_written"), [("trixie", True), ("trixie", False), ("alpine", False)]
+    ("tag", "as_written"), [("trixie", True), ("trixie", False), ("alpine", True)]
 )
 def test_dind(apply, tag, as_written):
     image = f"ghcr.io/felipecrs/systemd-dind:{tag}"
@@ -134,8 +137,10 @@ def test_dind(apply, tag, as_written):
         limit = nested("run", *options, "alpine", "sh", "-c", command)
         assert int(limit) == 64 * 1024 * 1024
 
-    # privileged ones work with CRI-O, such as the ones of Buildx
-    nested("run", "--quiet", "--rm", "--privileged", "alpine", "true")
+    # CRI-O also allows privileged containers, such as the ones of Buildx
+    nested("buildx", "create", "--name=privileged", "--driver=docker-container")
+    build = ["docker", "buildx", "build", "--builder=privileged", "-"]
+    kubectl("exec", "-i", pod, "--", *build, input="FROM alpine\nRUN true\n")
 
     # publishes ports on the IP of the pod
     command = ["nc", "-lk", "-p", "80", "-e", "echo", "hello"]

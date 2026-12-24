@@ -130,6 +130,8 @@ What each setting is for, most of them [the same as with Docker](#to-run-it):
 
 Deleting the pod shuts systemd down in order and it exits with 0, as the runtime sends the `STOPSIGNAL` of the image.
 
+With CRI-O, `/tmp` in the pod is a `noexec` tmpfs, which it [mounts for systemd](https://github.com/cri-o/cri-o/blob/v1.37.5/server/container_create_linux.go#L802), so scripts in it cannot be run directly, unless the pod mounts its own volume there, such as an `emptyDir`.
+
 ### With CRI-O 1.37
 
 <!-- TODO: drop once https://github.com/cri-o/cri-o/releases has v1.38.0 -->
@@ -139,7 +141,7 @@ Kubernetes 1.37 also runs the pod, with [CRI-O](https://cri-o.io) 1.37, which [m
 - Remove `cgroupOptions`, which Kubernetes 1.37 rejects: `unknown field "spec.containers[0].securityContext.cgroupOptions"`.
 - Do not start systemd through a shell in `command`, as CRI-O then does not see that it is systemd, and systemd exits: `Failed to create /init.scope control group: Read-only file system`.
 
-Of what the cluster needs above, only cgroup v2 and support for user namespaces apply.
+Of what the cluster needs above, only cgroup v2 and support for user namespaces apply. Nothing limits how many cgroups such a pod creates, as Kubernetes only sets [that limit](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-limits) for pods with `cgroupOptions`.
 
 ## Licenses
 

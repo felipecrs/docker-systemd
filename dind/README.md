@@ -83,6 +83,8 @@ spec:
         name: dockerd
 ```
 
+<!-- TODO: drop once https://github.com/cri-o/cri-o/releases has v1.38.0 -->
+
 With [CRI-O 1.37](../README.md#with-cri-o-137), remove `cgroupOptions` here too.
 
 The pod is already a user namespace, so Docker runs directly in it, which the `ConfigMap` sets up. It cannot create another one inside, as it does outside of Kubernetes: the pod only has 65536 IDs, and Ubuntu [denies capabilities](https://documentation.ubuntu.com/security/security-features/privilege-restriction/apparmor/) in the inner one. So Docker has the network of the pod: published ports are reachable on the IP of the pod, and `/dev/net/tun` is not needed.

@@ -113,6 +113,11 @@
       "enabled": false
     },
     {
+      "description": "Otherwise a newer minor release hides the patches of the ones ci tests",
+      "matchDepNames": ["k3s-io/k3s", "cri-o/cri-o"],
+      "separateMinorPatch": true
+    },
+    {
       "description": "Each new build of CRI-O would publish the images again",
       "matchDepNames": ["cri-o/cri-o"],
       "extends": ["schedule:weekly"]

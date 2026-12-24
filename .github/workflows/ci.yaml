@@ -133,6 +133,7 @@ jobs:
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
         # the one with the field, and the released one that CRI-O also works on
+        # TODO: drop 1.37 once https://github.com/cri-o/cri-o/releases has v1.38.0
         kubernetes: ["1.37", "1.38"]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20

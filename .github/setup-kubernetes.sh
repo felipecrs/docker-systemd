@@ -72,7 +72,8 @@ sudo systemctl daemon-reload
 sudo systemctl start crio
 
 # pinned to the commit of the release, and not piped, so that a download that
-# fails does not go unnoticed
+# fails does not go unnoticed. The installer checks the k3s binary against the
+# checksums of its release, which is enough for a throwaway machine
 curl -sSfL -o "$download/install-k3s.sh" \
 	"https://raw.githubusercontent.com/k3s-io/k3s/$K3S_REVISION/install.sh"
 INSTALL_K3S_VERSION=$K3S_VERSION sh "$download/install-k3s.sh" "$@" \
