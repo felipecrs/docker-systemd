@@ -1,0 +1,39 @@
+# temporary: checks the Kubernetes test on real runners, to be removed
+name: tmp-kubernetes
+
+on:
+  push:
+    branches:
+      - development/kubernetes-support-d9d08e
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          version: 2026.12.16
+
+      - name: Get the published images
+        run: |
+          for image in systemd:trixie systemd-dind:trixie systemd-dind:alpine; do
+            docker pull --quiet "ghcr.io/felipecrs/$image"
+          done
+
+      - name: Set up Kubernetes
+        run: .github/setup-kubernetes.sh
+
+      - name: Test on Kubernetes
+        env:
+          KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+        run: mise run test-kubernetes --verbose
