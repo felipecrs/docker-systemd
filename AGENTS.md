@@ -23,6 +23,7 @@ Building and testing everything takes minutes. For a small change, only build an
 - `Dockerfile`: the systemd binary (`bin`), and the image for each distro (`image`)
 - `dind/`: an image built on top of these, with its own `Dockerfile` and `README.md`
 - `passt/`: the passt binary, used by `dind/`
+- `source/`: the image with the source of the binaries, published along with them
 - `docker-bake.hcl`: all targets and tags
 - `policy.rego`: the sources that builds are allowed to use
 - `test_images.py`: tests, which run the images that were built before

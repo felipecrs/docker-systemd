@@ -20,6 +20,38 @@ DIND_OPTIONS = [
     "--stop-timeout=30",
 ]
 
+# in /usr/share/licenses
+SYSTEMD_LICENSES = [
+    "systemd/BSD-2-Clause.txt",
+    "systemd/LICENSE.LGPL2.1",
+    "systemd/MIT.txt",
+    "systemd/NOTICE",
+    "systemd/batman_adv.h",
+    "systemd/glibc.copyright",
+    "systemd/nl80211.h",
+    "systemd/sparse-endian.h",
+]
+DIND_LICENSES = [
+    "passt/BSD-3-Clause.txt",
+    "passt/GPL-2.0-or-later.txt",
+    "passt/LGPL-2.1",
+    "passt/NOTICE",
+    "passt/glibc.copyright",
+    "passt/virtio.c",
+    "buildx/LICENSE",
+    "compose/LICENSE",
+    "compose/NOTICE",
+    "containerd/LICENSE",
+    "containerd/NOTICE",
+    "docker-cli/LICENSE",
+    "docker-cli/NOTICE",
+    "moby/LICENSE",
+    "moby/NOTICE",
+    "runc/LICENSE",
+    "runc/NOTICE",
+    "tini/LICENSE",
+]
+
 
 def docker(*args, **kwargs):
     kwargs = {"text": True, "timeout": 120} | kwargs
@@ -30,7 +62,8 @@ def images(group):
     definition = docker("buildx", "bake", "--print", group, stderr=subprocess.DEVNULL)
     definition = json.loads(definition)
     # the targets they depend on are also in the definition
-    targets = definition["group"][group]["targets"]
+    # a single target is not in a group
+    targets = definition.get("group", {}).get(group, {"targets": [group]})["targets"]
     return [definition["target"][target]["tags"][0] for target in targets]
 
 
@@ -84,6 +117,39 @@ def receive(address, port):
 
 def exit_code(container):
     return int(docker("wait", container))
+
+
+@pytest.mark.parametrize(
+    "image,licenses",
+    [(image, SYSTEMD_LICENSES) for image in images("image")]
+    + [(image, SYSTEMD_LICENSES + DIND_LICENSES) for image in images("dind")],
+)
+def test_has_licenses(image, licenses):
+    paths = [f"/usr/share/licenses/{license}" for license in licenses]
+    docker("run", "--rm", "--entrypoint=ls", image, *paths)
+
+
+@pytest.mark.parametrize(
+    "image,source",
+    [
+        (images("image")[0], "systemd/meson.build"),
+        (images("dind")[0], "passt/Makefile"),
+    ],
+)
+def test_has_sources(image, source):
+    # of the glibc that is linked into the binary
+    binary = source.split("/")[0]
+    notice = f"/usr/share/licenses/{binary}/NOTICE"
+    notice = docker("run", "--rm", "--entrypoint=cat", image, notice)
+    glibc = notice.split("/+source/glibc/")[1].split()[0]
+
+    # never started, as there is nothing to run in it
+    container = docker("create", images("source")[0], "none")
+    try:
+        for path in [source, f"glibc/glibc_{glibc}.dsc", "docker-systemd/Dockerfile"]:
+            docker("cp", f"{container}:/{path}", "-", text=None)
+    finally:
+        docker("rm", container)
 
 
 @pytest.mark.parametrize("image", images("image"))

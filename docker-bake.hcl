@@ -27,6 +27,12 @@ variable "SYSTEMD_VERSION" {
   default = "v263"
 }
 
+variable "SOURCE_TAG" {
+  description = "Tag of the image with the sources, which the NOTICE files name; set by ci when publishing"
+  type        = string
+  default     = ""
+}
+
 variable "VARIANTS" {
   description = "Distros and their tags, the first being the stage in the Dockerfile"
   type        = list(object({ distro = string, tags = list(string) }))
@@ -86,12 +92,13 @@ group "default" {
 
 # everything that is tested
 group "images" {
-  targets = ["image", "dind"]
+  targets = ["image", "dind", "source"]
 }
 
 target "_common" {
   args = {
     SYSTEMD_REVISION = SYSTEMD_REVISION
+    SOURCE_IMAGE     = SOURCE_TAG == "" ? "" : "${IMAGE}:${SOURCE_TAG}"
   }
   platforms = PLATFORMS
   policy    = [{ filename = "policy.rego" }]
@@ -159,9 +166,36 @@ target "dind" {
   annotations = [for k, v in metadata("systemd and docker ${version} on ${variant.tags[0]}") : "index,manifest:${k}=${v}"]
 }
 
+# the stages with the sources, for the image with them
+target "systemd-source" {
+  inherits = ["_common"]
+  target   = "source"
+}
+
+target "passt-source" {
+  inherits   = ["_common"]
+  dockerfile = "passt/Dockerfile"
+  target     = "source"
+}
+
+target "source" {
+  description = "Sources of the binaries, as their licenses require"
+  inherits    = ["_common"]
+  dockerfile  = "source/Dockerfile"
+  contexts = {
+    bin            = "target:bin"
+    passt          = "target:passt"
+    systemd-source = "target:systemd-source"
+    passt-source   = "target:passt-source"
+  }
+  tags        = ["${IMAGE}:${SOURCE_TAG == "" ? "source" : SOURCE_TAG}"]
+  labels      = metadata("systemd sources")
+  annotations = [for k, v in metadata("systemd sources") : "index,manifest:${k}=${v}"]
+}
+
 target "check" {
   matrix = {
-    dockerfile = ["Dockerfile", "dind/Dockerfile", "passt/Dockerfile"]
+    dockerfile = ["Dockerfile", "dind/Dockerfile", "passt/Dockerfile", "source/Dockerfile"]
   }
   name        = "check-${replace(dockerfile, "/", "-")}"
   description = "Lint ${dockerfile}"
