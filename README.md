@@ -13,13 +13,13 @@ Tags follow the ones of the [Docker Official Images](https://hub.docker.com/_/do
 - `latest`, `trixie`, `bookworm`: Debian with systemd as PID 1
 - `resolute`, `noble`, `jammy`: Ubuntu with systemd as PID 1
 - `alpine`, `alpine3.25`, `alpine3.24`, `alpine3.23`, `alpine3.22`: Alpine with systemd as PID 1
-- `bin`: only the static binary
+- `bin`: only the static binary, and its licenses
 
 To stay on a release of systemd, prefix a tag with it, such as `263-trixie` and `263-bin`, or `263` for `latest`. Those follow its point releases, and stop being updated once the next major release is out.
 
 `ghcr.io/felipecrs/passt`:
 
-- `bin`: only the static binary of [passt](https://passt.top), which behaves as `pasta` if named as such
+- `bin`: only the static binary of [passt](https://passt.top), which behaves as `pasta` if named as such, and its licenses
 
 There are also images that build on these ones:
 
@@ -41,6 +41,7 @@ Stop it with `docker stop`, and it will shut down in order and exit 0.
 ```Dockerfile
 FROM debian
 COPY --link --from=ghcr.io/felipecrs/systemd:bin /systemd /usr/lib/systemd/systemd
+COPY --link --from=ghcr.io/felipecrs/systemd:bin /usr/share/licenses/systemd /usr/share/licenses/systemd
 COPY --link <<EOF /etc/machine-id
 EOF
 STOPSIGNAL SIGRTMIN+3
@@ -71,6 +72,17 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 - `STOPSIGNAL SIGRTMIN+3`: `docker stop` sends `SIGTERM` by default, on which systemd [reexecutes itself](https://www.freedesktop.org/software/systemd/man/latest/systemd.html#Signals) instead of shutting down. This is [the one systemd expects from container managers](https://systemd.io/CONTAINER_INTERFACE/).
 - `/etc/machine-id`: if missing, every start is considered a first boot and gets a new ID, as keeping it takes `SYS_ADMIN`. It is empty so that each container generates its own.
 - `/usr/lib/systemd/systemd`: the path that systemd reexecutes itself from.
+
+## Licenses
+
+The binaries are built from unmodified sources, and keep their own licenses:
+
+- systemd ([source](https://github.com/systemd/systemd)): [LGPL-2.1-or-later](https://github.com/systemd/systemd/blob/main/LICENSES/README.md)
+- passt ([source](https://passt.top/passt/)): [GPL-2.0-or-later, with parts under BSD-3-Clause](https://passt.top/passt/tree/LICENSES)
+
+Both have glibc, from Ubuntu, linked into them, which is under LGPL-2.1-or-later.
+
+Each image has the license texts in `/usr/share/licenses/`, along with a `NOTICE` that links to the exact sources it was built from.
 
 ## Development
 

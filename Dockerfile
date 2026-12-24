@@ -52,16 +52,44 @@ RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
 		-Dsystemd-multicall-binary=true
 	ninja -C /build systemd
 EOF
+# what the licenses require to be distributed with the binary, including the
+# ones of glibc, which is linked into it; code under other licenses that gets
+# compiled in has to be added here
+ARG SYSTEMD_REVISION
+RUN --network=none --mount=type=bind,from=source,target=/src <<-'EOF'
+	set -eux
+	mkdir /licenses
+	cd /licenses
+	cp /src/LICENSE.LGPL2.1 .
+	cp /usr/share/doc/libc6/copyright glibc.copyright
+	# an MIT header, whose notice is only in the file itself
+	sed '/^#/,$d' /src/src/basic/sparse-endian.h >sparse-endian.h.notice
+	cat >NOTICE <<-EOT
+		systemd, copyright its contributors, is under LGPL-2.1-or-later
+		(LICENSE.LGPL2.1), and comes without any warranty. Parts of it are under
+		the MIT license (sparse-endian.h.notice).
+		Source: https://github.com/systemd/systemd/tree/$SYSTEMD_REVISION
 
-# just the static binary, to be copied into other images
+		glibc is linked into it, and is under LGPL-2.1-or-later (glibc.copyright,
+		LICENSE.LGPL2.1).
+		Source: https://launchpad.net/ubuntu/+source/glibc/$(dpkg-query -f '${source:Version}' -W libc6-dev)
+
+		To rebuild it, such as with a modified glibc, see
+		https://github.com/felipecrs/docker-systemd
+	EOT
+EOF
+
+# just the static binary and its licenses, to be copied into other images
 FROM scratch AS bin
 COPY --link --from=build /build/systemd /systemd
+COPY --link --from=build /licenses /usr/share/licenses/systemd
 
 FROM ${VARIANT} AS base
 
 FROM base AS image
 # where systemd expects itself to be, to reexecute
 COPY --link --from=bin /systemd /usr/lib/systemd/systemd
+COPY --link --from=bin /usr/share/licenses/systemd /usr/share/licenses/systemd
 # debian and alpine do not have it, and without it every start is a first boot
 # with a new machine ID; it is empty so that each container generates its own
 COPY --link <<-'EOF' /etc/machine-id

@@ -14,6 +14,7 @@ VOLUME /var/lib/docker
 # behaves as pasta because of its name, and does not work from /usr/bin on ubuntu
 # hosts, as they have an apparmor profile for it that also applies to containers
 COPY --link --from=passt /passt /usr/local/bin/pasta
+COPY --link --from=passt /usr/share/licenses/passt /usr/share/licenses/passt
 # the same service for all distros
 RUN <<-'EOF'
 	set -eux
