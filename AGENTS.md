@@ -27,6 +27,7 @@ Building and testing everything takes minutes. For a small change, only build an
 - `docker-bake.hcl`: all targets and tags
 - `policy.rego`: the sources that builds are allowed to use
 - `test_images.py`: tests, which run the images that were built before
+- `test_kubernetes.py`: tests, which run the pods of the READMEs on the Kubernetes that `.github/setup-kubernetes.sh` installs. Only in ci, or on a throwaway machine
 
 To add a distro, add a stage for it to the `Dockerfile`, and an entry to `VARIANTS`.
 

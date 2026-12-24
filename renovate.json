@@ -10,6 +10,14 @@
     ":semanticCommitTypeAll(build)"
   ],
   "rebaseWhen": "behind-base-branch",
+  "customDatasources": {
+    "cri-o": {
+      "description": "Newest commit of a branch that CRI-O has a build of, as it only builds once a day",
+      "defaultRegistryUrlTemplate": "https://storage.googleapis.com/cri-o/latest-bundle-{{currentValue}}.txt",
+      "format": "plain",
+      "transformTemplates": ["{\"releases\": [{\"version\": \"{{currentValue}}\", \"digest\": releases[0].version}]}"]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -50,6 +58,23 @@
       "packageNameTemplate": "https://passt.top/passt",
       "datasourceTemplate": "git-tags",
       "versioningTemplate": "regex:^(?<major>\\d{4})_(?<minor>\\d{2})_(?<patch>\\d{2})\\.[0-9a-f]+$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the commit of the annotated branches in scripts",
+      "managerFilePatterns": [".github/*.sh"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n\\s*\\w+=(?<currentDigest>[0-9a-f]{40})"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Update the annotated releases in scripts, such as of k3s",
+      "managerFilePatterns": [".github/*.sh"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*\\w+=(?<currentValue>v\\S+)(\\n\\s*\\w+_REVISION=(?<currentDigest>[0-9a-f]{40}))?"
+      ],
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-(?<prerelease>rc\\d+))?(\\+k3s(?<build>\\d+))?$"
     }
   ],
   "packageRules": [
@@ -80,6 +105,22 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["alpine", "debian", "ubuntu"],
       "groupName": "base images"
+    },
+    {
+      "description": "ci tests the minor releases that the READMEs name",
+      "matchDepNames": ["k3s-io/k3s", "cri-o/cri-o"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "Otherwise a newer minor release hides the patches of the ones ci tests",
+      "matchDepNames": ["k3s-io/k3s", "cri-o/cri-o"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Each new build of CRI-O would publish the images again",
+      "matchDepNames": ["cri-o/cri-o"],
+      "extends": ["schedule:weekly"]
     },
     {
       "description": "Docker is updated through the annotated versions",
