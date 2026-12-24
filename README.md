@@ -116,7 +116,7 @@ The cluster also needs:
 - The `CgroupOptions` [feature gate](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) on the API server and the kubelet, as [the feature](https://github.com/kubernetes/enhancements/issues/5474) is alpha and off by default. Without it, the API server silently drops `cgroupOptions`.
 - A container runtime with support for it, which **no release has yet**: [containerd 2.5](https://github.com/containerd/containerd/pull/14039) or [CRI-O 1.38](https://github.com/cri-o/cri-o/pull/10384). Without it, the pod stays `Pending`, as no node [declares the feature](https://kubernetes.io/docs/concepts/scheduling-eviction/node-declared-features/).
 - [cgroup v2 mounted with `nsdelegate`](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions-node-requirements), which systemd does by default.
-- With containerd, `enable_criu = false` in its CRI plugin if CRIU is installed, as it [refuses writable cgroups otherwise](https://github.com/containerd/containerd/pull/14039).
+- If [CRIU](https://criu.org) is installed, its use disabled in the runtime, as it [can remove `nsdelegate`](https://github.com/checkpoint-restore/criu/issues/3029): `enable_criu = false` in the CRI plugin of containerd, or `container_level_enabled = "none"` in `[crio.checkpoint_restore]` of CRI-O. Otherwise they refuse writable cgroups.
 
 Why each setting is needed, besides what is [the same as with Docker](#to-run-it):
 

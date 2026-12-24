@@ -19,11 +19,14 @@ K3S_VERSION=v1.38.0-rc3+k3s1
 curl -sSfL "https://storage.googleapis.com/cri-o/artifacts/cri-o.$(dpkg --print-architecture).$CRIO_REVISION.tar.gz" |
 	tar -xz -C /tmp
 (cd /tmp/cri-o && sudo ./install)
-# where k3s puts its network
+# where k3s puts its network. CRI-O refuses writable cgroups while it can
+# checkpoint, which it can on the runners, as they have CRIU
 sudo tee /etc/crio/crio.conf.d/20-k3s.conf <<-'EOF'
 	[crio.network]
 	network_dir = "/var/lib/rancher/k3s/agent/etc/cni/net.d"
 	plugin_dirs = ["/var/lib/rancher/k3s/data/cni"]
+	[crio.checkpoint_restore]
+	container_level_enabled = "none"
 EOF
 sudo systemctl daemon-reload
 sudo systemctl start crio
