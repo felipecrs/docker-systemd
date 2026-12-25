@@ -66,7 +66,8 @@ COPY <<-'EOF' /get-licenses.sh
 	PATH="$PATH:/usr/libexec/docker"
 	mkdir /licenses
 	cd /licenses
-	# github answers some downloads with a 503; apt retries, busybox wget cannot
+	# github answers some downloads with a 503; busybox wget cannot retry, and
+	# apt gives up after 7 seconds
 	retry() {
 		for delay in 5 15 45; do
 			"$@" && return
@@ -82,7 +83,7 @@ COPY <<-'EOF' /get-licenses.sh
 			if command -v wget; then
 				retry wget -qO "$1/$file" "$url"
 			else
-				/usr/lib/apt/apt-helper -o APT::Sandbox::User=root download-file "$url" "$1/$file"
+				retry /usr/lib/apt/apt-helper -o APT::Sandbox::User=root download-file "$url" "$1/$file"
 			fi
 		done
 	}
