@@ -162,7 +162,10 @@ def test_stops_cleanly(run, image):
     # the mode and options that systemd mounts it with
     assert docker("exec", container, "stat", "-c", "%a", "/run") == "755"
     mount = docker("exec", container, "grep", " /run ", "/proc/self/mountinfo")
-    assert {"nosuid", "nodev"} <= set(mount.split()[5].split(","))
+    options = set(mount.split()[5].split(","))
+    # without relatime, it is strictatime
+    assert {"nosuid", "nodev"} <= options and "relatime" not in options
+    assert "size=" in mount and "nr_inodes=819200" in mount
 
     docker("stop", container)
     assert exit_code(container) == 0
