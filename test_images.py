@@ -156,6 +156,10 @@ def test_has_sources(image, source):
 def test_stops_cleanly(run, image):
     container = run(image, *OPTIONS)
     wait_for_boot(container)
+    # the mode and options that systemd mounts it with
+    assert docker("exec", container, "stat", "-c", "%a", "/run") == "755"
+    mount = docker("exec", container, "grep", " /run ", "/proc/self/mountinfo")
+    assert {"nosuid", "nodev"} <= set(mount.split()[5].split(","))
 
     docker("stop", container)
     assert exit_code(container) == 0

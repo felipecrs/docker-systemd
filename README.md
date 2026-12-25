@@ -65,7 +65,7 @@ If your image also installs the systemd package from the distro, copy the binary
 
 ### To run it
 
-- `--tmpfs /run`: systemd refuses to boot unless `/run` is a mount. It cannot mount it itself, even with `SYS_ADMIN`, as the static binary [has no libmount](https://github.com/systemd/systemd/blob/v263/src/shared/mount-util.c#L964-L968), without which it cannot mount anything with options. systemd [says this is expected](https://github.com/systemd/systemd/issues/45582#issuecomment-8007768531) of a minimal build, and that the container manager should set up the filesystems.
+- `--tmpfs /run`: systemd refuses to boot unless `/run` is a mount. It cannot mount it itself, even with `SYS_ADMIN`, as the static binary [has no libmount](https://github.com/systemd/systemd/blob/v263/src/shared/mount-util.c#L964-L968), without which it cannot mount anything with options. systemd [says this is expected](https://github.com/systemd/systemd/issues/45582#issuecomment-8007768531) of a minimal build, and that the container manager should set up the filesystems. Docker and Podman mount it [as systemd would](https://github.com/systemd/systemd/blob/v263/src/shared/mount-setup.c#L193-L200), with mode `0755`, `nosuid` and `nodev`.
   - `VOLUME /run` in the image also makes it boot, but then it is not cleared on restart, [as it should](https://uapi-group.org/specifications/specs/linux_file_system_hierarchy/#run). For example, a PID file left there makes Docker fail to start in `systemd-dind:alpine` after the container is killed. It would also be on disk, and leave a volume behind for each container not run with `--rm`.
 - `--security-opt writable-cgroups=true`: systemd creates a cgroup for each service, and Docker mounts them read-only.
   - The option was [added in Docker 28](https://github.com/moby/moby/pull/48828), instead of [making them writable by default](https://github.com/moby/moby/issues/42040). No newer version drops the need for it.
@@ -88,6 +88,8 @@ No capabilities are needed, and it even boots with `--cap-drop ALL`. However, so
 
 It is supported from Kubernetes 1.38, the first where a pod can [ask for writable cgroups](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#cgroupoptions) without being privileged. No released runtime supports that yet, but the images already run on [Kubernetes 1.37 with CRI-O 1.37](#with-cri-o-137).
 
+<!-- TODO: replace the init container with `mode: 0755` on the emptyDir once https://github.com/kubernetes/kubernetes/pull/145262 is merged and released -->
+
 ```yaml
 apiVersion: v1
 kind: Pod
@@ -95,6 +97,13 @@ metadata:
   name: systemd
 spec:
   hostUsers: false
+  initContainers:
+    - name: chmod-run
+      image: ghcr.io/felipecrs/systemd:trixie
+      command: [chmod, "0755", /run]
+      volumeMounts:
+        - name: run
+          mountPath: /run
   containers:
     - name: systemd
       image: ghcr.io/felipecrs/systemd:trixie
@@ -124,7 +133,10 @@ The cluster also needs:
 What each setting is for, most of them [the same as with Docker](#to-run-it):
 
 - `cgroupOptions`: the equivalent of `--security-opt writable-cgroups=true`. With containerd, systemd exits without it: `Failed to create /init.scope control group: Read-only file system`. CRI-O [already mounts them as writable for systemd](https://github.com/cri-o/cri-o/blob/v1.37.5/server/container_create_linux.go#L802). The [Restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted) forbids it.
-- `emptyDir` on `/run`: the equivalent of `--tmpfs /run`. With containerd, systemd exits without it: `Failed to mount API filesystems`. CRI-O mounts one by itself. Unlike with Docker, its files stay when only the container restarts. systemd and Docker recovered from that in tests.
+- `emptyDir` on `/run`: the equivalent of `--tmpfs /run`. With containerd, systemd exits without it: `Failed to mount API filesystems`. Unlike with Docker, its files stay when only the container restarts. systemd and Docker recovered from that in tests.
+- `chmod-run`: every user in the pod can write to an `emptyDir` in memory, as its mode is `1777`, and systemd does not change the mode of a `/run` it finds mounted. [`emptyDir.mode`](https://kubernetes.io/docs/tasks/configure-pod-container/configure-emptydir-volume-mode/) is [ignored for those in memory](https://github.com/kubernetes/kubernetes/pull/145262).
+  - CRI-O mounts `/run` by itself, with `0755`, `nosuid`, `nodev`, and `noexec`, so with it the volume and the init container can be left out.
+  - The `emptyDir` has neither `nosuid` nor `nodev`. They would add little: with `hostUsers: false` no device files can be created, and with `0755` only root can add files.
 - `tty`: the equivalent of `-t`, without which `kubectl logs` is empty.
 - `hostUsers: false`: systemd boots without it, but then root in the pod is [root on the node](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/).
 

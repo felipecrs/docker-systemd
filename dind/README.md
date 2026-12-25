@@ -33,6 +33,8 @@ Because of that, Docker also has its own network:
 
 Everything [needed to run systemd](../README.md#kubernetes), and also:
 
+<!-- TODO: replace the init container with `mode: 0755` on the emptyDir once https://github.com/kubernetes/kubernetes/pull/145262 is merged and released -->
+
 ```yaml
 apiVersion: v1
 kind: ConfigMap
@@ -51,6 +53,13 @@ metadata:
   name: dind
 spec:
   hostUsers: false
+  initContainers:
+    - name: chmod-run
+      image: ghcr.io/felipecrs/systemd-dind:trixie
+      command: [chmod, "0755", /run]
+      volumeMounts:
+        - name: run
+          mountPath: /run
   containers:
     - name: dind
       image: ghcr.io/felipecrs/systemd-dind:trixie

@@ -37,7 +37,8 @@ def apply():
             rf"\g<1>image: {image}\n\g<1>imagePullPolicy: Never\n",
             manifest,
         )
-        assert replaced == 1
+        # the init container and the main one
+        assert replaced == 2
         version = json.loads(kubectl("version", "--output=json"))["serverVersion"]
         # TODO: drop 1.37 once https://github.com/cri-o/cri-o/releases has v1.38.0
         if version["minor"] == "37":
@@ -69,6 +70,8 @@ def apply():
         # root in the pod is not root on the node
         uid_map = kubectl("exec", pod, "--", "cat", "/proc/self/uid_map")
         assert uid_map.split()[1] != "0"
+        # the mode that systemd mounts it with
+        assert kubectl("exec", pod, "--", "stat", "-c", "%a", "/run") == "755"
         return pod
 
     yield apply
