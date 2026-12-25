@@ -8,7 +8,10 @@ import time
 
 import pytest
 
-OPTIONS = ["--tmpfs=/run", "--security-opt=writable-cgroups=true"]
+OPTIONS = [
+    "--tmpfs=/run:strictatime,size=20%,nr_inodes=800k",
+    "--security-opt=writable-cgroups=true",
+]
 
 DIND_OPTIONS = [
     *OPTIONS,

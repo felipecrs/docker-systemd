@@ -70,8 +70,14 @@ def apply():
         # root in the pod is not root on the node
         uid_map = kubectl("exec", pod, "--", "cat", "/proc/self/uid_map")
         assert uid_map.split()[1] != "0"
-        # the mode that systemd mounts it with
+        # the mode and options that systemd mounts it with
         assert kubectl("exec", pod, "--", "stat", "-c", "%a", "/run") == "755"
+        # TODO: always, once https://github.com/cri-o/cri-o/releases has v1.38.0
+        # and 1.37 is gone, as its feature gate for them is off
+        if version["minor"] != "37":
+            command = ["grep", " /run ", "/proc/self/mountinfo"]
+            mount = kubectl("exec", pod, "--", *command)
+            assert {"nosuid", "nodev"} <= set(mount.split()[5].split(","))
         return pod
 
     yield apply

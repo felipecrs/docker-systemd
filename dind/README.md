@@ -11,7 +11,7 @@ Docker in Docker, with [systemd](../README.md) as PID 1. Includes Compose and Bu
 
 ```sh
 docker run --rm -it \
-  --tmpfs /run \
+  --tmpfs /run:strictatime,size=20%,nr_inodes=800k \
   --security-opt writable-cgroups=true \
   --device /dev/net/tun \
   --mount type=bind,source=/sys,target=/mnt/sys,bind-recursive=disabled \
@@ -77,6 +77,7 @@ spec:
       volumeMounts:
         - name: run
           mountPath: /run
+          bindMountOptions: [nosuid, nodev]
         - name: docker
           mountPath: /var/lib/docker
         - name: dockerd
@@ -85,6 +86,7 @@ spec:
     - name: run
       emptyDir:
         medium: Memory
+        sizeLimit: 256Mi
     - name: docker
       emptyDir: {}
     - name: dockerd
