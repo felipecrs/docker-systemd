@@ -25,19 +25,27 @@ RUN --mount=type=bind,from=bin,source=/usr/share/licenses,target=/bin-licenses \
 	set -eux
 	mkdir /glibc
 	cd /glibc
+	# busybox wget cannot retry a download that fails
+	retry() {
+		for delay in 5 15 45; do
+			"$@" && return
+			sleep "$delay"
+		done
+		"$@"
+	}
 	for notice in /bin-licenses/systemd/NOTICE /passt-licenses/passt/NOTICE; do
 		version="$(sed -n 's,.*/+source/glibc/,,p' "$notice")"
 		test -n "$version"
 		test -z "$SOURCE_IMAGE" ||
 			grep -qxF "$SOURCE_IMAGE, for the same platform." "$notice"
 		url="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/glibc/$version"
-		wget -O "glibc_$version.dsc" "$url/glibc_$version.dsc"
+		retry wget -O "glibc_$version.dsc" "$url/glibc_$version.dsc"
 		# the files that the source package is made of, with their checksums
 		sed -n '/^Checksums-Sha256:/,/^Files:/s/^ \([0-9a-f]\{64\}\) [0-9]* /\1  /p' \
 			"glibc_$version.dsc" >/tmp/sums
 		test -s /tmp/sums
 		while read -r _ file; do
-			wget -O "$file" "$url/$file"
+			retry wget -O "$file" "$url/$file"
 		done </tmp/sums
 		sha256sum -c /tmp/sums
 	done
