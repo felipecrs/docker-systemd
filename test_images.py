@@ -8,7 +8,10 @@ import time
 
 import pytest
 
-OPTIONS = ["--tmpfs=/run", "--security-opt=writable-cgroups=true"]
+OPTIONS = [
+    "--tmpfs=/run:strictatime,size=20%,nr_inodes=800k",
+    "--security-opt=writable-cgroups=true",
+]
 
 DIND_OPTIONS = [
     *OPTIONS,
@@ -156,6 +159,13 @@ def test_has_sources(image, source):
 def test_stops_cleanly(run, image):
     container = run(image, *OPTIONS)
     wait_for_boot(container)
+    # the mode and options that systemd mounts it with
+    assert docker("exec", container, "stat", "-c", "%a", "/run") == "755"
+    mount = docker("exec", container, "grep", " /run ", "/proc/self/mountinfo")
+    options = set(mount.split()[5].split(","))
+    # without relatime, it is strictatime
+    assert {"nosuid", "nodev"} <= options and "relatime" not in options
+    assert "size=" in mount and "nr_inodes=819200" in mount
 
     docker("stop", container)
     assert exit_code(container) == 0
