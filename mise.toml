@@ -3,7 +3,7 @@ lockfile = true
 
 [tools]
 cosign = "3.1.7"
-hk = "2.18.0"
+hk = "2.19.0"
 jactionlint = "v2.7.2"
 "pypi:pytest" = "9.2.0"
 # needed by pypi, to install from the lockfile
