@@ -28,7 +28,7 @@ case $version in
 	# https://github.com/cri-o/cri-o/pull/10384
 	# TODO: use the release once https://github.com/cri-o/cri-o/releases has v1.38.0
 	# renovate: datasource=custom.cri-o depName=cri-o/cri-o currentValue=release-1.38
-	CRIO_REVISION=eeb163d3207ec3cf7be68c8b5ca6f2b73965a56a
+	CRIO_REVISION=7be6a85e02df317b7b218854e9dd3b3a56417ad3
 	# renovate: datasource=github-tags depName=k3s-io/k3s
 	K3S_VERSION=v1.38.0-rc3+k3s1
 	K3S_REVISION=8f727a30f68acd00f9ceb2e0cab5a988887ee30e
