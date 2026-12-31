@@ -66,15 +66,24 @@ COPY <<-'EOF' /get-licenses.sh
 	PATH="$PATH:/usr/libexec/docker"
 	mkdir /licenses
 	cd /licenses
+	# github answers some downloads with a 503; busybox wget cannot retry, and
+	# apt gives up after 7 seconds
+	retry() {
+		for delay in 5 15 45; do
+			"$@" && return
+			sleep "$delay"
+		done
+		"$@"
+	}
 	get() {
 		mkdir "$1"
 		for file in $3; do
 			url="https://raw.githubusercontent.com/$2/$file"
 			# debian has no wget, but apt can download too
 			if command -v wget; then
-				wget -qO "$1/$file" "$url"
+				retry wget -qO "$1/$file" "$url"
 			else
-				/usr/lib/apt/apt-helper -o APT::Sandbox::User=root download-file "$url" "$1/$file"
+				retry /usr/lib/apt/apt-helper -o APT::Sandbox::User=root download-file "$url" "$1/$file"
 			fi
 		done
 	}
