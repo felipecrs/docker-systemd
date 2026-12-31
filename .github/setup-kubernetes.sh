@@ -21,7 +21,9 @@ case $version in
 	# TODO: drop CRI-O once k3s ships a containerd with
 	# https://github.com/containerd/containerd/pull/14039, expected in 2.5, and
 	# the feature gate once https://github.com/kubernetes/enhancements/issues/5474
-	# is beta, planned for 1.39
+	# is beta, planned for 1.39. The VolumeBindMountOptions one, for nosuid and
+	# nodev on /run, once https://github.com/kubernetes/enhancements/issues/5855 is
+	# beta and on by default
 
 	# no release of a container runtime has the field yet, but CRI-O builds the
 	# head of its branches once a day, and this one has
@@ -32,8 +34,8 @@ case $version in
 	# renovate: datasource=github-tags depName=k3s-io/k3s
 	K3S_VERSION=v1.38.0-rc3+k3s1
 	K3S_REVISION=8f727a30f68acd00f9ceb2e0cab5a988887ee30e
-	set -- --kube-apiserver-arg=feature-gates=CgroupOptions=true \
-		--kubelet-arg=feature-gates=CgroupOptions=true
+	set -- --kube-apiserver-arg=feature-gates=CgroupOptions=true,VolumeBindMountOptions=true \
+		--kubelet-arg=feature-gates=CgroupOptions=true,VolumeBindMountOptions=true
 	;;
 *)
 	echo "usage: $0 1.37|1.38" >&2

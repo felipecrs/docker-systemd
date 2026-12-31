@@ -11,7 +11,7 @@ Docker in Docker, with [systemd](../README.md) as PID 1. Includes Compose and Bu
 
 ```sh
 docker run --rm -it \
-  --tmpfs /run \
+  --tmpfs /run:strictatime,size=20%,nr_inodes=800k \
   --security-opt writable-cgroups=true \
   --device /dev/net/tun \
   --mount type=bind,source=/sys,target=/mnt/sys,bind-recursive=disabled \
@@ -33,6 +33,8 @@ Because of that, Docker also has its own network:
 
 Everything [needed to run systemd](../README.md#kubernetes), and also:
 
+<!-- TODO: replace the init container with `mode: 0755` on the emptyDir once https://github.com/kubernetes/kubernetes/pull/145262 is merged and released -->
+
 ```yaml
 apiVersion: v1
 kind: ConfigMap
@@ -51,6 +53,13 @@ metadata:
   name: dind
 spec:
   hostUsers: false
+  initContainers:
+    - name: chmod-run
+      image: ghcr.io/felipecrs/systemd-dind:trixie
+      command: [chmod, "0755", /run]
+      volumeMounts:
+        - name: run
+          mountPath: /run
   containers:
     - name: dind
       image: ghcr.io/felipecrs/systemd-dind:trixie
@@ -68,6 +77,7 @@ spec:
       volumeMounts:
         - name: run
           mountPath: /run
+          bindMountOptions: [nosuid, nodev]
         - name: docker
           mountPath: /var/lib/docker
         - name: dockerd
@@ -76,6 +86,7 @@ spec:
     - name: run
       emptyDir:
         medium: Memory
+        sizeLimit: 256Mi
     - name: docker
       emptyDir: {}
     - name: dockerd
