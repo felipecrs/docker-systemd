@@ -6,7 +6,7 @@ steps {
     glob = List("**/Dockerfile", "docker-bake.hcl")
     check = "docker buildx bake check"
   }
-  ["jactionlint"] = Builtins.jactionlint
+  ["arbitre"] = Builtins.arbitre
   ["mise"] = Builtins.mise
   ["newlines"] = Builtins.newlines
   ["ruff"] = Builtins.ruff
